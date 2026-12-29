@@ -27,3 +27,4 @@ Thumbs.db
 # iOS (Capacitor) 本地产出
 ios/node_modules/
 ios/dist/
+ios-xtool/.bsp/
