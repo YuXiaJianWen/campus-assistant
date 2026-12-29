@@ -182,7 +182,7 @@ export function AccountScreen({
         <div className="muted">
           {qz.loggedIn
             ? `${qz.phone} · 常用设备 ${qz.favorites} 个 · 进行中订单 ${qz.orders} 个`
-            : '在“趣智校园”页登录后即可使用；饮水机请在“饮水”页走支付宝小程序'}
+            : '在“趣智校园”页登录后即可使用；饮水机请在“饮水”页打开支付宝「趣智校园」小程序'}
         </div>
       </div>
 

@@ -372,3 +372,12 @@ SHA-256 校验值在构建时输出，可用 `certutil -hashfile 文件名 SHA25
 - 未登录状态下也可在「洗澡 / 饮水」间切换查看饮水入口。
 - 协议与隐私政策同步更新：饮水入口不收集信息、仅跳转支付宝；第三方列表新增支付宝。
 - 版本：versionCode 21、versionName 0.8.1（Android 与 iOS 同步）。
+
+---
+
+## 十四、v0.8.2 更新（饮水机直达支付宝「趣智校园」小程序）
+
+- 「趣智校园 → 饮水」按钮由「打开支付宝扫一扫」改为「打开支付宝「趣智校园」小程序」，深链 `alipays://platformapi/startapp?appId=2018090661238647`；appId 来源于第三方实测记录 JUWPHub，并与官方 APK 的 mPaaS 小程序配置吻合。小程序内部饮水页面路径未核实，因此只打开小程序首页，不猜测 `page`/`query`。
+- Android：`AlipayLauncher.kt` 用 `openMiniProgram` 替换 `openScan`，新增 `AlipayLauncherTest`；`WaterAlipayPanel.kt`、`LegalContent.kt` 文案同步；版本 `0.8.2` / versionCode `22`。
+- iOS：`QzxyScreen.tsx` 使用同一深链；`legal.ts`、`AccountScreen.tsx` 文案同步；版本 `0.8.2` / build `22`。
+- 使用：在「趣智校园」页切到「饮水」，点击按钮唤起支付宝进入「趣智校园」小程序，在小程序内扫码或连接饮水机后开启/结束出水；费用与余额以小程序为准，本应用不保存饮水订单。

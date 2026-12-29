@@ -33,7 +33,11 @@ interface ResultState {
 }
 
 const KIND_LABEL: Record<DeviceKind, string> = { shower: '洗澡', water: '饮水' };
-const ALIPAY_SCAN_URI = 'alipays://platformapi/startapp?saId=10000007';
+/**
+ * 支付宝「趣智校园」小程序 appId（来自第三方实测记录 JUWPHub，与官方 App 的 mPaaS 小程序一致）。
+ * 只拼 appId 打开小程序首页，不猜测小程序内部页面路径。
+ */
+const ALIPAY_MINI_URI = 'alipays://platformapi/startapp?appId=2018090661238647';
 
 /** 饮水机在学校统一走支付宝「趣智校园」小程序，本应用只提供快捷入口。 */
 function WaterAlipayCard() {
@@ -44,7 +48,7 @@ function WaterAlipayCard() {
     setBusy(true);
     setMsg(null);
     try {
-      const ok = await openExternal(ALIPAY_SCAN_URI);
+      const ok = await openExternal(ALIPAY_MINI_URI);
       if (!ok) setMsg('未检测到支付宝，请先安装支付宝后再试。');
     } catch {
       setMsg('未能打开支付宝，请确认已安装支付宝。');
@@ -56,14 +60,14 @@ function WaterAlipayCard() {
     <>
       <div className="card">
         <div className="card-title">
-          <span>饮水机在支付宝中使用</span>
+          <span>饮水机在支付宝「趣智校园」小程序中使用</span>
         </div>
         <div className="muted">
-          学校饮水机扫码或蓝牙连接后，趣智校园会打开支付宝「趣智校园」小程序出水。请在支付宝中扫码或靠近饮水机蓝牙操作，费用按小程序内显示为准。
+          学校饮水机在趣智校园官方 App 里扫码或蓝牙连接后，会跳转到支付宝「趣智校园」小程序出水。点击下方按钮直接打开该小程序，在小程序内扫码或连接设备后开启、结束出水。
         </div>
         <div style={{ marginTop: 12 }}>
           <button className="btn" disabled={busy} onClick={() => void openAlipay()}>
-            {busy ? '正在打开…' : '打开支付宝扫一扫'}
+            {busy ? '正在打开…' : '打开支付宝「趣智校园」小程序'}
           </button>
         </div>
         {msg && (
@@ -75,11 +79,11 @@ function WaterAlipayCard() {
       <div className="card flat">
         <div className="card-title">使用步骤</div>
         <div className="muted" style={{ marginTop: 8 }}>
-          1. 点击上方按钮打开支付宝扫一扫，扫描饮水机上的二维码；
+          1. 点击上方按钮，打开支付宝「趣智校园」小程序；
           <br />
-          2. 在支付宝「趣智校园」小程序中确认设备并开启出水；
+          2. 在小程序里扫描饮水机二维码或连接设备，确认设备后开启出水；
           <br />
-          3. 使用完在小程序内结束用水，费用与余额以小程序为准。
+          3. 使用完在小程序内结束出水，费用与余额以小程序显示为准。
         </div>
       </div>
       <div className="card flat">

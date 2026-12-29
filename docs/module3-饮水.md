@@ -142,3 +142,23 @@ gradlew.bat :app:testDebugUnitTest
   - `screens/AccountScreen.tsx` 与 `data/legal.ts` 同步上述文案与隐私说明。
 
 > 说明：支付宝小程序的具体页面/参数未在公开渠道核实，本版只打开支付宝扫一扫，由用户扫码进入官方小程序；不在本应用内收集饮水订单或扣费信息。若后续确认了趣智校园小程序的 appId，可用已保留的 `AlipayLauncher.openMiniProgram` 直接跳转。
+
+---
+
+## v0.8.2 更新：直接打开支付宝「趣智校园」小程序
+
+经核实，学校饮水机对应的支付宝小程序 appId 为 `2018090661238647`（第三方实测项目 JUWPHub 文档记录，且与官方趣智校园 APK 内 `assets/mpaas.properties` 的 mPaaS AppId `ALIPUB080DFB9030956` 使用同一个小程序的描述吻合）。原 v0.8.1 打开的是支付宝扫一扫，本版改为直接打开该小程序首页：
+
+- **Android**
+  - `ui/water/AlipayLauncher.kt`：新增 `MINI_APP_ID = "2018090661238647"`、`MINI_URI = "alipays://platformapi/startapp?appId=2018090661238647"`、`openMiniProgram(context)`；移除 `SCAN_URI` / `openScan`。小程序内部页面路径未核实，因此不拼 `page` / `query`，只打开小程序首页，由用户在小程序内扫码或连接设备。
+  - `ui/water/WaterAlipayPanel.kt`：按钮改为「打开支付宝「趣智校园」小程序」，步骤与说明文案同步更新。
+  - `ui/legal/LegalContent.kt`：隐私政策中饮水机入口的用途改为「打开支付宝「趣智校园」小程序」。
+  - 新增单测 `ui/water/AlipayLauncherTest.kt`，钉住 appId、深链格式（不含猜测的 `page`）。
+- **iOS**
+  - `screens/QzxyScreen.tsx`：`ALIPAY_MINI_URI = 'alipays://platformapi/startapp?appId=2018090661238647'`，文案与按钮同步。
+  - `data/legal.ts`、`screens/AccountScreen.tsx` 同步文案。
+  - `Info.plist` 已声明 `alipays` scheme（`LSApplicationQueriesSchemes`）。
+- 版本号：Android `0.8.2` / versionCode `22`，iOS `0.8.2` / build `22`。
+- 协议版本仍为 1.0（仅措辞修正，处理目的与信息类型未变，不强制已同意用户重新确认）。
+
+> 仍需在真机上确认：点击按钮能唤起支付宝并进入「趣智校园」小程序首页；若支付宝版本或小程序调整导致唤起失败，请改回支付宝扫一扫（`alipays://platformapi/startapp?saId=10000007`）或由用户手动打开支付宝。
