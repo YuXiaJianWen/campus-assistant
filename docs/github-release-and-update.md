@@ -1,5 +1,10 @@
 # 发布到 GitHub 与在线版本更新（v0.7.6）
 
+> **当前状态（已上线）**：仓库 <https://github.com/YuXiaJianWen/campus-assistant> 已发布，`v0.7.6` Release 已构建完成：
+> <https://github.com/YuXiaJianWen/campus-assistant/releases/tag/v0.7.6>（签名 release APK + `SHA256SUMS.txt`）。
+> 下一版的发布步骤直接看「五、发布新版本」即可，下文的一次性准备已全部完成。
+> 签名密钥（`release.keystore`、密码、`keystore.properties`）只保存在发布者本机 `C:/Users/admin/campus-release/`，已加密上传为仓库 Secrets，不要提交到仓库。
+
 本文说明两件事：
 
 1. 如何把工程发布到 GitHub，并用 GitHub Actions 自动构建签名 APK、创建 Release；
@@ -82,7 +87,7 @@ git init -b main
 git add .
 git status          # 确认没有 local.properties / release.keystore / keystore.properties / 真实凭据被加入
 git commit -m "chore: campus assistant v0.7.6"
-git remote add origin https://github.com/<你的用户名>/campus-assistant.git
+git remote add origin https://github.com/YuXiaJianWen/campus-assistant.git
 git push -u origin main
 ```
 

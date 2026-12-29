@@ -94,9 +94,10 @@ campus-app/
 - 易校园扫码授权与电费接口按参考项目实现、仅通过 MockWebServer 单测，待真机确认；扫码授权需在同一台手机上用易校园扫码（回调在本机回环地址）。
 - 教务系统访问受校园网/外网策略影响，如学校关闭外网访问需在校园网内使用。
 
-## 发布到 GitHub 与在线更新（v0.7.5）
+## 发布到 GitHub 与在线更新（v0.7.6）
 
+- 仓库：<https://github.com/YuXiaJianWen/campus-assistant>；已发布版本：<https://github.com/YuXiaJianWen/campus-assistant/releases/tag/v0.7.6>（release APK 已签名，SHA-256 随 Release 附 `SHA256SUMS.txt`）。
 - 工程已包含 `.github/workflows/ci.yml`（push / PR 自动跑单测并构建 debug APK）与 `.github/workflows/release.yml`（推送 `v*` tag 自动签名构建 release APK、生成 `SHA256SUMS.txt` 并创建 GitHub Release）。
 - App 启动时静默检查 GitHub 最新 Release，发现新版本弹窗提示；「我的」页可手动「检查更新」；下载后校验 SHA-256 与签名，再调用系统安装器。
-- 一次性配置：在 `gradle.properties` 中填写 `UPDATE_GITHUB_OWNER`、`UPDATE_GITHUB_REPO`；在仓库 Secrets 中配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`。
+- 一次性配置已完成：`gradle.properties` 已填 `UPDATE_GITHUB_OWNER=YuXiaJianWen`、`UPDATE_GITHUB_REPO=campus-assistant`；仓库 Secrets 已配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`（签名密钥仅保存在发布者本机 `C:/Users/admin/campus-release/`，勿提交到仓库）。
 - 完整步骤见 `docs/github-release-and-update.md`。
