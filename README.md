@@ -40,6 +40,8 @@ npx cap copy ios                     # Windows 可执行；macOS 用 npx cap syn
 
 在 macOS 上用 Xcode 打开 `ios/ios/App/App.xcodeproj`、设置签名 Team 与唯一 Bundle ID 后即可在真机运行；完整步骤、权限说明与已验证 / 未验证范围见 [iOS 版构建与运行说明](docs/ios-build.md)。
 
+没有 Mac 时，可以用 `ios-xtool/`（给 [xtool](https://github.com/xtool-org/xtool) 用的 SwiftPM 工程）在 Windows 的 WSL2 里构建未签名 IPA，步骤见 [iOS 版构建与运行说明](docs/ios-build.md) 第八节。v0.8.2 已用这种方式产出并随 GitHub Release 发布：`campus-assistant-ios-v0.8.2-unsigned.ipa`（未签名，需用 Sideloadly / AltStore 自签后安装）。
+
 ## 快速编译
 
 环境：JDK 17、Android SDK Platform 35、Gradle 8.9（工程自带 wrapper）。依赖仓库已配置阿里云 Maven 镜像。
