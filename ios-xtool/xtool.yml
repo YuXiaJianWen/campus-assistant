@@ -1,0 +1,8 @@
+version: 1
+bundleID: com.campus.assistant
+product: CampusAssistant
+infoPath: Info.plist
+iconPath: icon.png
+resources:
+  - ../ios/ios/App/App/public
+  - ../ios/ios/App/App/capacitor.config.json
