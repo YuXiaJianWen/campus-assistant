@@ -155,3 +155,16 @@ git push origin v0.7.7
 5. **未配置仓库**：`gradle.properties` 里仍是 `YOUR_GITHUB_USERNAME` 时，检查更新提示「尚未配置更新仓库」，不会发起网络请求。
 6. **发布说明正文**：无需手动写 `versionCode` 行，工作流会自动加在正文第一行。
 7. **v0.7.6 本地验证**：本机已完成 149 例单元测试与 debug 构建；release 签名构建在 GitHub Actions 上进行（本地如配置了 `keystore.properties` 也可执行 `./gradlew :app:assembleRelease`）。
+
+
+---
+
+## 六、下载页面与下载次数统计（GitHub Pages）
+
+下载页地址：<https://yuxiajianwen.github.io/campus-assistant/>（源码 `docs/index.html`，由 GitHub Pages 从 `main` 分支 `/docs` 目录发布）。
+
+- 页面实时读取 `GET https://api.github.com/repos/YuXiaJianWen/campus-assistant/releases?per_page=100`，展示最新版本号、发布时间、APK 大小、更新说明、下载按钮、`SHA256SUMS.txt` 链接与历史版本列表。
+- **下载次数来源**：每个 Release 附件的 `assets[].download_count`，这是 GitHub 自己统计的真实下载次数（APK 每下载一次 +1，API 数据有几分钟到几小时延迟）。页面上的「本版本下载」= 最新版 APK 的 `download_count`；「累计下载」= 所有 Release 的 APK 附件 `download_count` 之和；历史版本列表逐条显示各自的下载次数。
+- 页面做了 5 分钟 `sessionStorage` 缓存，避免频繁请求触发 GitHub 未登录 API 限流（60 次/小时/IP）；取不到数据时会提示并给出 GitHub Releases 兜底链接，不影响下载。
+- 启用方式（已完成）：仓库 Settings → Pages → Source 选 `Deploy from a branch`，分支 `main`、目录 `/docs`，保存即可。`docs/.nojekyll` 用于跳过 Jekyll 处理。
+- 如果你想要**不依赖 GitHub 的独立计数**（比如以后加国内镜像下载、精确统计“点击下载”次数），可以在 Cloudflare Workers + KV 或 Vercel 上放一个 `/api/count` 接口：下载链接先请求 `POST /api/count?file=v0.7.8` 计数并返回 302 到真实 APK 地址，页面再从该接口读计数。目前先用 GitHub 自带统计，零成本、无需服务器。

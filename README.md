@@ -101,3 +101,7 @@ campus-app/
 - App 启动时静默检查 GitHub 最新 Release，发现新版本弹窗提示；「我的」页可手动「检查更新」；下载后校验 SHA-256 与签名，再调用系统安装器。
 - 一次性配置已完成：`gradle.properties` 已填 `UPDATE_GITHUB_OWNER=YuXiaJianWen`、`UPDATE_GITHUB_REPO=campus-assistant`；仓库 Secrets 已配置 `KEYSTORE_BASE64`、`KEYSTORE_PASSWORD`、`KEY_ALIAS`、`KEY_PASSWORD`（签名密钥仅保存在发布者本机 `C:/Users/admin/campus-release/`，勿提交到仓库）。
 - 完整步骤见 `docs/github-release-and-update.md`。
+
+## 下载页面
+
+- 在线下载页（含真实下载次数统计）：<https://yuxiajianwen.github.io/campus-assistant/>（源码 `docs/index.html`，GitHub Pages 发布）。

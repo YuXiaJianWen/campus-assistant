@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>湖师大文理助手 · 下载</title>
+<style>
+  :root {
+    --bg: #f2f6fc;
+    --card: #ffffff;
+    --text: #14213d;
+    --sub: #6b7a90;
+    --accent: #0a84ff;
+    --accent-2: #34c759;
+    --line: rgba(20, 33, 61, 0.08);
+    --radius: 22px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -10%, #dbeafe 0%, var(--bg) 55%) no-repeat, var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; }
+  header.hero { text-align: center; padding: 18px 8px 10px; }
+  .logo {
+    width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 22px;
+    background: linear-gradient(135deg, #0a84ff, #5ac8fa);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 36px; font-weight: 700;
+    box-shadow: 0 12px 30px rgba(10, 132, 255, 0.28);
+  }
+  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: 0.5px; }
+  .hero p { margin: 0; color: var(--sub); font-size: 14px; }
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: 0 10px 34px rgba(16, 42, 84, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    padding: 20px; margin-top: 16px;
+  }
+  .latest .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .tag { font-size: 22px; font-weight: 700; }
+  .date { color: var(--sub); font-size: 13px; }
+  .meta { color: var(--sub); font-size: 13px; margin-top: 4px; }
+  .cta {
+    display: block; text-align: center; text-decoration: none;
+    margin-top: 16px; padding: 15px 16px; border-radius: 16px;
+    background: linear-gradient(135deg, #0a84ff, #2f9bff);
+    color: #fff; font-size: 17px; font-weight: 700;
+    box-shadow: 0 10px 22px rgba(10, 132, 255, 0.28);
+    transition: transform .08s ease, box-shadow .15s ease;
+  }
+  .cta:active { transform: scale(0.985); }
+  .cta.secondary {
+    background: #eef4ff; color: var(--accent); box-shadow: none; font-size: 14px; font-weight: 600;
+    padding: 11px 14px; margin-top: 10px;
+  }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
+  .stat {
+    background: #f6f9ff; border-radius: 16px; padding: 12px 8px; text-align: center;
+    border: 1px solid var(--line);
+  }
+  .stat .num { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .stat .lbl { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .section-title { font-size: 15px; font-weight: 700; color: var(--sub); margin: 22px 4px 8px; letter-spacing: .5px; }
+  .notes {
+    white-space: pre-wrap; word-break: break-word; font-size: 13.5px; color: #33425c;
+    background: #f8fafd; border-radius: 14px; padding: 12px 14px; margin-top: 14px;
+    border: 1px solid var(--line); max-height: 260px; overflow: auto;
+  }
+  .hint { font-size: 12.5px; color: var(--sub); margin-top: 10px; }
+  .hint b { color: #33425c; }
+  .hist-item { padding: 12px 4px; border-bottom: 1px solid var(--line); }
+  .hist-item:last-child { border-bottom: 0; }
+  .hist-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .hist-tag { font-weight: 700; font-size: 15px; }
+  .pill { font-size: 12px; color: var(--accent); background: #eaf3ff; padding: 2px 9px; border-radius: 999px; }
+  .hist-meta { font-size: 12.5px; color: var(--sub); margin-top: 3px; }
+  .hist-links a { color: var(--accent); text-decoration: none; font-size: 13px; margin-right: 12px; }
+  .err { color: #b54708; background: #fffaeb; border: 1px solid #fedf89; border-radius: 14px; padding: 10px 12px; font-size: 13px; margin-top: 12px; display: none; }
+  footer { text-align: center; color: var(--sub); font-size: 12.5px; margin-top: 26px; line-height: 1.9; }
+  footer a { color: var(--accent); text-decoration: none; }
+  .loading { color: var(--sub); font-size: 13.5px; }
+  @media (max-width: 420px) {
+    .stat .num { font-size: 19px; }
+    h1 { font-size: 23px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="logo">湖</div>
+    <h1>湖师大文理助手</h1>
+    <p>课表 · 趣智校园洗澡饮水 · 寝室电费 · 在线更新</p>
+  </header>
+
+  <div class="card latest" id="latestCard">
+    <div class="loading" id="loading">正在获取最新版本信息…</div>
+    <div id="latestBody" style="display:none">
+      <div class="row">
+        <span class="tag" id="latestTag">—</span>
+        <span class="date" id="latestDate">—</span>
+      </div>
+      <div class="meta" id="latestMeta">—</div>
+      <a class="cta" id="downloadBtn" href="#" rel="noopener">下载 APK</a>
+      <a class="cta secondary" id="sumsBtn" href="#" rel="noopener">下载 SHA256SUMS.txt（校验文件）</a>
+      <div class="stats">
+        <div class="stat"><div class="num" id="statLatest">—</div><div class="lbl">本版本下载</div></div>
+        <div class="stat"><div class="num" id="statTotal">—</div><div class="lbl">累计下载</div></div>
+        <div class="stat"><div class="num" id="statReleases">—</div><div class="lbl">已发布版本</div></div>
+      </div>
+      <div class="notes" id="latestNotes"></div>
+      <div class="hint"><b>下载次数</b>来自 GitHub Release 的真实下载统计（APK 附件每下载一次 +1，数据可能有几分钟延迟）。<b>安装提示</b>：首次安装需在系统设置里允许本应用安装未知来源应用；已安装旧版本可直接覆盖升级，数据保留；也可以在 App 内「我的 → 检查更新」自动升级。</div>
+    </div>
+    <div class="err" id="errBox"></div>
+  </div>
+
+  <div class="section-title">历史版本</div>
+  <div class="card" id="historyCard">
+    <div class="loading" id="historyLoading">加载中…</div>
+    <div id="historyBody"></div>
+  </div>
+
+  <footer>
+    <div><a href="https://github.com/YuXiaJianWen/campus-assistant" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://github.com/YuXiaJianWen/campus-assistant/releases" target="_blank" rel="noopener">全部 Release</a> · <a href="https://github.com/YuXiaJianWen/campus-assistant/blob/main/docs/module6-%E5%8D%8F%E8%AE%AE%E4%B8%8E%E9%9A%90%E7%A7%81.md" target="_blank" rel="noopener">协议与隐私说明</a></div>
+    <div>本应用为第三方校园工具，非学校及趣智校园、易校园、拼多多官方产品。</div>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var REPO = "YuXiaJianWen/campus-assistant";
+  var API = "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
+  var CACHE_KEY = "campus_releases_v1";
+  var CACHE_TTL = 5 * 60 * 1000;
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
+    });
+  }
+  function fmtDate(iso) {
+    try {
+      var d = new Date(iso);
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") +
+        " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    } catch (e) { return iso || ""; }
+  }
+  function fmtSize(b) {
+    if (!b) return "";
+    if (b >= 1024 * 1024) return (b / 1024 / 1024).toFixed(1) + " MB";
+    return Math.round(b / 1024) + " KB";
+  }
+  function apkAssets(rel) {
+    return (rel.assets || []).filter(function (a) { return /\.apk$/i.test(a.name); });
+  }
+  function sumsAsset(rel) {
+    return (rel.assets || []).filter(function (a) { return /sha256sums\.txt$/i.test(a.name); })[0];
+  }
+  function apkDownloads(rel) {
+    return apkAssets(rel).reduce(function (s, a) { return s + (a.download_count || 0); }, 0);
+  }
+  function cleanNotes(body) {
+    // 去掉首行 versionCode 元信息，保留正文
+    return String(body || "").replace(/^\s*versionCode:\s*\d+\s*$/m, "").trim();
+  }
+
+  function render(releases) {
+    var list = (releases || []).filter(function (r) { return !r.draft; });
+    if (!list.length) { throw new Error("empty releases"); }
+    var latest = list[0];
+    var apk = apkAssets(latest)[0];
+    if (!apk) { throw new Error("no apk asset"); }
+    var total = list.reduce(function (s, r) { return s + apkDownloads(r); }, 0);
+
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("latestBody").style.display = "block";
+    document.getElementById("latestTag").textContent = latest.tag_name + (latest.prerelease ? "（测试版）" : "");
+    document.getElementById("latestDate").textContent = "发布于 " + fmtDate(latest.published_at);
+    document.getElementById("latestMeta").textContent =
+      apk.name + " · " + fmtSize(apk.size) + " · 需要 Android 8.0 及以上";
+    var btn = document.getElementById("downloadBtn");
+    btn.href = apk.browser_download_url;
+    btn.textContent = "下载 APK（" + latest.tag_name + " · " + fmtSize(apk.size) + "）";
+    var sums = sumsAsset(latest);
+    var sumsBtn = document.getElementById("sumsBtn");
+    if (sums) { sumsBtn.href = sums.browser_download_url; sumsBtn.style.display = "block"; }
+    else { sumsBtn.style.display = "none"; }
+
+    document.getElementById("statLatest").textContent = apkDownloads(latest);
+    document.getElementById("statTotal").textContent = total;
+    document.getElementById("statReleases").textContent = list.length;
+    document.getElementById("latestNotes").textContent = cleanNotes(latest.body) || "暂无更新说明";
+
+    document.getElementById("historyLoading").style.display = "none";
+    var hb = document.getElementById("historyBody");
+    hb.innerHTML = list.map(function (r) {
+      var a = apkAssets(r)[0];
+      var s = sumsAsset(r);
+      return '<div class="hist-item">' +
+        '<div class="hist-head"><span class="hist-tag">' + esc(r.tag_name) + '</span>' +
+        (r === latest ? '<span class="pill">最新</span>' : '') + '</div>' +
+        '<div class="hist-meta">' + esc(fmtDate(r.published_at)) +
+        (a ? ' · ' + esc(fmtSize(a.size)) : '') + ' · 下载 ' + apkDownloads(r) + ' 次</div>' +
+        '<div class="hist-links">' +
+        (a ? '<a href="' + esc(a.browser_download_url) + '" rel="noopener">下载 APK</a>' : '') +
+        (s ? '<a href="' + esc(s.browser_download_url) + '" rel="noopener">SHA256SUMS</a>' : '') +
+        '<a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">Release 页面</a>' +
+        '</div></div>';
+    }).join("");
+  }
+
+  function showError(msg) {
+    document.getElementById("loading").style.display = "none";
+    document.getElementById("historyLoading").style.display = "none";
+    var box = document.getElementById("errBox");
+    box.style.display = "block";
+    box.innerHTML = "暂时无法获取版本与下载统计（" + esc(msg) + "）。<br>下载不受影响，可前往 " +
+      '<a href="https://github.com/YuXiaJianWen/campus-assistant/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载最新版本。';
+  }
+
+  function getCached() {
+    try {
+      var raw = sessionStorage.getItem(CACHE_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (!obj || !obj.t || Date.now() - obj.t > CACHE_TTL) return null;
+      return obj.data;
+    } catch (e) { return null; }
+  }
+  function setCached(data) {
+    try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), data: data })); } catch (e) {}
+  }
+
+  var cached = getCached();
+  if (cached) { try { render(cached); return; } catch (e) {} }
+
+  fetch(API, { headers: { "Accept": "application/vnd.github+json" } })
+    .then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    })
+    .then(function (data) { setCached(data); render(data); })
+    .catch(function (e) { showError(e && e.message ? e.message : "网络错误"); });
+})();
+</script>
+</body>
+</html>
