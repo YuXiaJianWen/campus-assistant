@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -48,11 +49,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.campus.assistant.data.electricity.ElecNumbers
 import com.campus.assistant.data.electricity.ElecOption
 import com.campus.assistant.ui.components.GlassCard
@@ -71,6 +75,28 @@ import java.util.Locale
 fun ElectricityScreen(vm: ElectricityViewModel, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsState()
     LaunchedEffect(Unit) { vm.onOpened() }
+
+    // 从易校园切回本应用时给出“正在确认授权结果”的提示。
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var wentBackground by remember { mutableStateOf(false) }
+    var returnedFromScan by remember { mutableStateOf(false) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> wentBackground = true
+                Lifecycle.Event.ON_RESUME -> if (wentBackground) {
+                    wentBackground = false
+                    returnedFromScan = true
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(state.qrActive) {
+        if (!state.qrActive) returnedFromScan = false
+    }
 
     Column(
         modifier
@@ -97,6 +123,7 @@ fun ElectricityScreen(vm: ElectricityViewModel, modifier: Modifier = Modifier) {
         if (!state.loggedIn) {
             ElecLoginContent(
                 state = state,
+                justReturned = returnedFromScan && state.qrActive,
                 onStartQr = vm::startQrLogin
             )
         } else {
@@ -127,6 +154,7 @@ fun ElectricityScreen(vm: ElectricityViewModel, modifier: Modifier = Modifier) {
 @Composable
 private fun ElecLoginContent(
     state: ElectricityUiState,
+    justReturned: Boolean,
     onStartQr: () -> Unit
 ) {
     GlassCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(0.dp)) {
@@ -137,14 +165,13 @@ private fun ElecLoginContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "使用易校园扫码登录",
+                ElectricityQrGuide.TITLE,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "本应用会在本机生成授权二维码。请使用同一台手机上的“易校园”App 扫码并同意授权；" +
-                    "授权后二维码只在本机有效，登录态加密保存在本机，不上传第三方。",
+                ElectricityQrGuide.INTRO,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
@@ -165,9 +192,10 @@ private fun ElecLoginContent(
                     CircularProgressIndicator(Modifier.size(36.dp), strokeWidth = 3.dp)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "已收到授权，正在验证登录态…",
+                        ElectricityQrGuide.VERIFYING,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
                     )
                 }
                 state.qrActive && state.qrUrl != null -> {
@@ -194,19 +222,63 @@ private fun ElecLoginContent(
                     val mm = left / 60
                     val ss = left % 60
                     Text(
-                        "等待扫码授权… 剩余 %d:%02d".format(mm, ss),
+                        if (justReturned) ElectricityQrGuide.RETURNED
+                        else ElectricityQrGuide.waitingText(mm, ss),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        "请用同一台手机上的易校园 App 扫码（或从相册识别截图）并确认授权",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold,
                         textAlign = TextAlign.Center
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
+
+                    // 易校园扫码后可能白屏或没有任何提示——把这一点写在最显眼的位置。
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            Text(
+                                ElectricityQrGuide.BLANK_NOTICE_TITLE,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                ElectricityQrGuide.BLANK_NOTICE_BODY,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+
+                    Column(
+                        Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            ElectricityQrGuide.STEP_1,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 18.sp
+                        )
+                        Text(
+                            ElectricityQrGuide.STEP_2,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 18.sp
+                        )
+                        Text(
+                            ElectricityQrGuide.STEP_3,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            lineHeight = 18.sp
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
                     PillButton(text = "刷新二维码", onClick = onStartQr, color = MaterialTheme.colorScheme.primary, height = 44.dp)
                 }
                 else -> {
@@ -220,6 +292,13 @@ private fun ElecLoginContent(
                         Spacer(Modifier.height(8.dp))
                     }
                     PillButton(text = "生成授权二维码", onClick = onStartQr, color = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        ElectricityQrGuide.IDLE_HINT,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }

@@ -24,8 +24,8 @@ android {
         applicationId = "com.campus.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.7.8"
+        versionCode = 19
+        versionName = "0.7.9"
 
         buildConfigField("String", "UPDATE_GITHUB_OWNER", "\"$updateOwner\"")
         buildConfigField("String", "UPDATE_GITHUB_REPO", "\"$updateRepo\"")

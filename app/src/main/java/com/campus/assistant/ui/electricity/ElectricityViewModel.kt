@@ -245,7 +245,7 @@ class ElectricityViewModel(app: Application) : AndroidViewModel(app) {
                             qrUrl = null,
                             qrExpiresAt = null,
                             qrLoggingIn = false,
-                            qrError = "二维码已过期，请重新生成二维码"
+                            qrError = ElectricityQrGuide.EXPIRED
                         )
                     }
                     return@launch
