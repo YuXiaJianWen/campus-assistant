@@ -62,7 +62,7 @@ npx cap open ios       # 用 Xcode 打开 ios/ios/App/App.xcodeproj
 3. 顶部运行目标选择一台 **真机 iPhone**（模拟器没有蓝牙，也没有相机扫码，只能看界面）。
 4. 点 **Run（▶）**。首次运行需在手机上信任开发者证书：**设置 → 通用 → VPN 与设备管理 → 信任**。
 
-工程内的版本号（`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`）与 Android 版同步，当前为 `0.8.0 (20)`。发布正式版前请修改为自己的版本号。
+工程内的版本号（`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`）与 Android 版同步，当前为 `0.8.2 (22)`。发布正式版前请修改为自己的版本号。
 
 ## 四、权限说明（Info.plist 已配置）
 
