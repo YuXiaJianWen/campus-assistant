@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Person
@@ -53,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -293,6 +295,9 @@ private fun AccountScreen(
             }
         }
 
+        Spacer(Modifier.height(12.dp))
+        RepoLinkCard()
+
         Spacer(Modifier.height(20.dp))
         SectionLabel("隐私说明")
         Spacer(Modifier.height(8.dp))
@@ -363,6 +368,50 @@ private fun AccountScreen(
                 TextButton(onClick = { confirm = false }) { Text("取消") }
             }
         )
+    }
+}
+
+@Composable
+private fun RepoLinkCard() {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val repoUrl = "https://github.com/${BuildConfig.UPDATE_GITHUB_OWNER}/${BuildConfig.UPDATE_GITHUB_REPO}"
+    GlassCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = {
+            try {
+                uriHandler.openUri(repoUrl)
+            } catch (e: Exception) {
+                Toast.makeText(context, "暂时无法打开链接", Toast.LENGTH_SHORT).show()
+            }
+        }
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Outlined.Code,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "GitHub 项目主页",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    repoUrl,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                Icons.Outlined.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 

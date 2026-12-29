@@ -12,6 +12,7 @@ object LegalInfo {
     const val EFFECTIVE_DATE = "2026-12-29"
     const val CONTACT_EMAIL = "2070171673@qq.com"
     const val FEEDBACK_CHANNEL = "2070171673@qq.com（邮箱）"
+    const val PROJECT_URL = "https://github.com/YuXiaJianWen/campus-assistant"
 }
 
 data class LegalParagraph(val text: String, val bold: Boolean = false)
@@ -128,7 +129,8 @@ object LegalDocs {
                 listOf(
                     LegalParagraph("本协议适用中华人民共和国法律。发生争议时，双方先协商解决；协商不成的，可向有管辖权的人民法院起诉。"),
                     LegalParagraph("联系邮箱：${LegalInfo.CONTACT_EMAIL}"),
-                    LegalParagraph("反馈渠道：${LegalInfo.FEEDBACK_CHANNEL}")
+                    LegalParagraph("反馈渠道：${LegalInfo.FEEDBACK_CHANNEL}"),
+                    LegalParagraph("项目主页：${LegalInfo.PROJECT_URL}")
                 )
             )
         )
@@ -227,7 +229,8 @@ object LegalDocs {
                         "处理目的、方式或信息种类发生变化时，我们会更新本政策并在应用内提示；依法需要重新取得同意的，会再次征得您的同意。"
                     ),
                     LegalParagraph("联系邮箱：${LegalInfo.CONTACT_EMAIL}"),
-                    LegalParagraph("反馈渠道：${LegalInfo.FEEDBACK_CHANNEL}")
+                    LegalParagraph("反馈渠道：${LegalInfo.FEEDBACK_CHANNEL}"),
+                    LegalParagraph("项目主页：${LegalInfo.PROJECT_URL}")
                 )
             )
         )
