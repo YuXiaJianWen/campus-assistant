@@ -103,3 +103,18 @@ npx cap open ios       # 用 Xcode 打开 ios/ios/App/App.xcodeproj
   - 自签前如需修改 Bundle ID，可在 Xcode 中改 `com.campus.assistant` 为自己的唯一前缀；
   - 蓝牙、相机扫码等原生能力需在真机上测试（模拟器没有蓝牙与相机）；
   - 编译失败时，运行页面底部会有 `ios-build-log` 工件，里面是完整的 `xcodebuild.log`。
+
+### 常见问题：macOS runner 排队后自动取消
+
+如果运行记录在排队约 15 分钟后显示 `Failure`，注解里有
+
+```
+The job was not acquired by Runner of type hosted even after multiple attempts
+Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+```
+
+说明**没有拿到 GitHub 的 macOS 机器，任何步骤都还没开始**（不是代码或工程的问题，GitHub 自 2026-11 起在高峰期频繁出现）。处理办法：
+
+1. 等一段时间后在运行页面点 **Re-run all jobs**（或 **Actions → iOS unsigned IPA → Run workflow**）重试；
+2. 工作流当前固定使用 `macos-15-intel`（Intel 镜像）；如果仍然长期排队，可以改成 `macos-26` 或 `macos-15` 再试；
+3. 也可以在有 Mac 的电脑上按本文档第四、五节本地执行 `xcodebuild` 打包。
