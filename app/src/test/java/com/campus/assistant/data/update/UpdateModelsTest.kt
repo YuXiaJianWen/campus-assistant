@@ -115,4 +115,56 @@ class UpdateModelsTest {
             file.delete()
         }
     }
+
+    @Test
+    fun updateThrottle_allowsFirstThenWaitsInterval() {
+        val throttle = UpdateThrottle(60_000L)
+        assertTrue(throttle.shouldCheck(1_000L))
+        assertFalse(throttle.shouldCheck(1_000L + 59_999L))
+        assertTrue(throttle.shouldCheck(1_000L + 60_000L))
+        assertFalse(throttle.shouldCheck(1_000L + 60_001L))
+    }
+
+    @Test
+    fun parseLatestLocation_requiresMatchingRepoTag() {
+        assertEquals(
+            "v0.8.0",
+            GitHubReleaseParser.parseLatestLocation(
+                "https://github.com/YuXiaJianWen/campus-assistant/releases/tag/v0.8.0",
+                "YuXiaJianWen",
+                "campus-assistant"
+            )
+        )
+        assertNull(
+            GitHubReleaseParser.parseLatestLocation(
+                "https://github.com/other/campus-assistant/releases/tag/v0.8.0",
+                "YuXiaJianWen",
+                "campus-assistant"
+            )
+        )
+        assertNull(
+            GitHubReleaseParser.parseLatestLocation(
+                "https://github.com/YuXiaJianWen/campus-assistant/releases/tag/v0.8.0/extra",
+                "YuXiaJianWen",
+                "campus-assistant"
+            )
+        )
+        assertNull(GitHubReleaseParser.parseLatestLocation("https://github.com/YuXiaJianWen/campus-assistant/releases", "YuXiaJianWen", "campus-assistant"))
+    }
+
+    @Test
+    fun buildFromTag_derivesAssetUrls() {
+        val info = GitHubReleaseParser.buildFromTag("v0.8.0", "YuXiaJianWen", "campus-assistant")
+        assertNotNull(info)
+        assertEquals("0.8.0", info!!.versionName)
+        assertEquals(
+            "https://github.com/YuXiaJianWen/campus-assistant/releases/download/v0.8.0/campus-assistant-v0.8.0.apk",
+            info.apkUrl
+        )
+        assertEquals(
+            "https://github.com/YuXiaJianWen/campus-assistant/releases/download/v0.8.0/SHA256SUMS.txt",
+            info.sha256SumsUrl
+        )
+        assertNull(GitHubReleaseParser.buildFromTag("not-a-tag", "YuXiaJianWen", "campus-assistant"))
+    }
 }

@@ -1,0 +1,107 @@
+name: Publish announcement
+
+# 在 GitHub 网页 Actions 里点 “Run workflow” 即可发公告：
+# 填写标题、正文、级别等，脚本会更新 docs/announcements.json 并用仓库 Secret 里的
+# RSA 私钥（ANNOUNCE_PRIVATE_KEY）生成 docs/announcements.sig 后提交到 main。
+# App 端只内置公钥，签名不通过的公告会被丢弃；私钥不在仓库和安装包中。
+
+on:
+  workflow_dispatch:
+    inputs:
+      title:
+        description: "公告标题（不超过 80 字）"
+        required: true
+        type: string
+      body:
+        description: "公告正文（不超过 2000 字）"
+        required: true
+        type: string
+      level:
+        description: "级别"
+        required: true
+        default: "info"
+        type: choice
+        options:
+          - info
+          - important
+          - warning
+      pinned:
+        description: "置顶"
+        required: false
+        default: false
+        type: boolean
+      days:
+        description: "有效天数（0 = 永久，默认 7）"
+        required: false
+        default: "7"
+        type: string
+      link:
+        description: "可选：详情链接（仅允许白名单域名 https，如 https://github.com/...）"
+        required: false
+        default: ""
+        type: string
+      id:
+        description: "可选：自定义 id（留空自动生成；填写已有 id 即覆盖该条）"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-announcement
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate secret exists
+        env:
+          ANNOUNCE_PRIVATE_KEY: ${{ secrets.ANNOUNCE_PRIVATE_KEY }}
+        run: |
+          if [ -z "$ANNOUNCE_PRIVATE_KEY" ]; then
+            echo "::error::缺少仓库 Secret：ANNOUNCE_PRIVATE_KEY（公告签名私钥）。请到 Settings → Secrets and variables → Actions 添加。"
+            exit 1
+          fi
+
+      - name: Add announcement and sign
+        env:
+          ANNOUNCE_PRIVATE_KEY: ${{ secrets.ANNOUNCE_PRIVATE_KEY }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+          LEVEL: ${{ inputs.level }}
+          PINNED: ${{ inputs.pinned }}
+          DAYS: ${{ inputs.days }}
+          LINK: ${{ inputs.link }}
+          ANNOUNCE_ID: ${{ inputs.id }}
+        run: |
+          EXTRA=()
+          if [ "$PINNED" = "true" ]; then EXTRA+=(--pinned); fi
+          if [ -n "$LINK" ]; then EXTRA+=(--link "$LINK"); fi
+          if [ -n "$ANNOUNCE_ID" ]; then EXTRA+=(--id "$ANNOUNCE_ID"); fi
+          python3 tools/announce.py add --title "$TITLE" --body "$BODY" --level "$LEVEL" --days "$DAYS" "${EXTRA[@]}"
+          python3 tools/announce.py verify
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/announcements.json docs/announcements.sig
+          if git diff --cached --quiet; then
+            echo "没有变化"
+            exit 0
+          fi
+          git commit -m "chore(announce): 发布公告"
+          git push

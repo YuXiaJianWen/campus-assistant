@@ -26,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Description
@@ -41,6 +42,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,9 +61,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.campus.assistant.BuildConfig
 import com.campus.assistant.core.util.Hashing
+import com.campus.assistant.data.announce.AnnouncementRules
+import com.campus.assistant.ui.announce.AnnouncementListDialog
+import com.campus.assistant.ui.announce.AnnouncementPopupDialog
+import com.campus.assistant.ui.announce.AnnouncementUiState
+import com.campus.assistant.ui.announce.AnnouncementViewModel
 import com.campus.assistant.ui.components.CampusBackdrop
 import com.campus.assistant.ui.components.GlassBottomBar
 import com.campus.assistant.ui.components.GlassCard
@@ -107,15 +117,33 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
     val elecState by elecVm.state.collectAsState()
     val updateVm: UpdateViewModel = viewModel()
     val updateState by updateVm.state.collectAsState()
+    val announcementVm: AnnouncementViewModel = viewModel()
+    val announcementState by announcementVm.state.collectAsState()
     val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // 悬浮底栏占用的高度（68dp 底栏 + 上下 8dp 外边距 + 系统导航条），内容区下方预留同等高度避免被裁切
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
     // 每次打开 App 记录一次电费余额（60 秒内重复打开会被仓库去重忽略）
     LaunchedEffect(Unit) { elecVm.recordOnAppOpen() }
-    // 启动时静默检查一次新版本（只有发现新版本才弹窗）
-    LaunchedEffect(Unit) { updateVm.autoCheck() }
+    // 每次打开 App / 回到前台：自动检查新版本与公告（各自 60 秒内不重复请求，有新版本或未读公告才提示）
+    DisposableEffect(lifecycleOwner) {
+        val lifecycle = lifecycleOwner.lifecycle
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) {
+                updateVm.checkOnAppOpen()
+                announcementVm.checkOnOpen()
+            }
+        }
+        lifecycle.addObserver(observer)
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            updateVm.checkOnAppOpen()
+            announcementVm.checkOnOpen()
+        }
+        onDispose { lifecycle.removeObserver(observer) }
+    }
     LaunchedEffect(updateState.toast) {
         updateState.toast?.let {
             Toast.makeText(context, it, Toast.LENGTH_SHORT).show()
@@ -140,6 +168,8 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
                         waterState = waterState,
                         elecState = elecState,
                         onOpenLegal = onOpenLegal,
+                        announcementState = announcementState,
+                        onOpenAnnouncements = { announcementVm.openList() },
                         onCheckUpdate = { updateVm.checkNow() },
                         checkingUpdate = updateState.checking,
                         onLogout = {
@@ -176,6 +206,29 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
                 onInstall = { updateVm.install() },
                 onDismiss = { updateVm.dismissDialog() }
             )
+            val openAnnouncementLink: (String) -> Unit = { raw ->
+                val safe = AnnouncementRules.safeLink(raw)
+                if (safe == null) {
+                    Toast.makeText(context, "该链接不在允许打开的范围内", Toast.LENGTH_SHORT).show()
+                } else {
+                    try {
+                        uriHandler.openUri(safe)
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "暂时无法打开链接", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+            AnnouncementPopupDialog(
+                state = announcementState,
+                onDismiss = { announcementVm.dismissPopup() },
+                onOpenLink = openAnnouncementLink
+            )
+            AnnouncementListDialog(
+                state = announcementState,
+                onDismiss = { announcementVm.dismissList() },
+                onRetry = { announcementVm.retry() },
+                onOpenLink = openAnnouncementLink
+            )
         }
     }
 }
@@ -187,6 +240,8 @@ private fun AccountScreen(
     waterState: UsageUiState,
     elecState: ElectricityUiState,
     onOpenLegal: () -> Unit,
+    announcementState: AnnouncementUiState,
+    onOpenAnnouncements: () -> Unit,
     onCheckUpdate: () -> Unit,
     checkingUpdate: Boolean,
     onLogout: () -> Unit
@@ -262,6 +317,56 @@ private fun AccountScreen(
         Spacer(Modifier.height(20.dp))
         SectionLabel("关于")
         Spacer(Modifier.height(8.dp))
+        val unreadCount = announcementState.items.count { it.id !in announcementState.readIds }
+        GlassCard(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = onOpenAnnouncements
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Outlined.Campaign,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "公告",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        if (unreadCount > 0) "有 $unreadCount 条未读公告 · 点击查看全部"
+                        else "查看应用公告与通知",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (unreadCount > 0) {
+                    Box(
+                        Modifier
+                            .size(20.dp)
+                            .background(MaterialTheme.colorScheme.error, CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (unreadCount > 9) "9+" else unreadCount.toString(),
+                            color = MaterialTheme.colorScheme.onError,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Spacer(Modifier.width(4.dp))
+                }
+                Icon(
+                    Icons.Outlined.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        Spacer(Modifier.height(12.dp))
         GlassCard(
             modifier = Modifier.fillMaxWidth(),
             onClick = { if (!checkingUpdate) onCheckUpdate() }

@@ -43,10 +43,73 @@ class UpdateRepository(private val context: Context) {
     private val latestUrl: String
         get() = "https://api.github.com/repos/$owner/$repoName/releases/latest"
 
+    private val latestPageUrl: String
+        get() = "https://github.com/$owner/$repoName/releases/latest"
+
+    private val noFollowClient = client.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     fun check(currentVersionCode: Int, currentVersionName: String): UpdateCheckResult {
         if (!configured) {
             return UpdateCheckResult.Failed("尚未配置更新仓库（请在 gradle.properties 中设置 UPDATE_GITHUB_OWNER / UPDATE_GITHUB_REPO）")
         }
+        // 优先走 github.com 的 /releases/latest 重定向（不占 API 匿名限流额度），失败再回退 API
+        checkViaLatestRedirect(currentVersionCode, currentVersionName)?.let { return it }
+        return checkViaApi(currentVersionCode, currentVersionName)
+    }
+
+    /**
+     * 访问 `https://github.com/{owner}/{repo}/releases/latest`，不跟随 302：
+     * 从 Location 中解析最新 tag 并推导资产地址。返回 null 表示此路径不可用（需要回退 API）。
+     */
+    private fun checkViaLatestRedirect(currentVersionCode: Int, currentVersionName: String): UpdateCheckResult? {
+        val request = Request.Builder()
+            .url(latestPageUrl)
+            .header("Accept", "text/html")
+            .header("User-Agent", "CampusAssistant-Android")
+            .build()
+        return try {
+            noFollowClient.newCall(request).execute().use { resp ->
+                if (resp.code == 404) return UpdateCheckResult.Failed("仓库尚未发布任何 Release")
+                val location = resp.header("Location") ?: return null
+                val tag = GitHubReleaseParser.parseLatestLocation(location, owner, repoName) ?: return null
+                val baseInfo = GitHubReleaseParser.buildFromTag(tag, owner, repoName) ?: return null
+                if (!UpdateLogic.isNewer(baseInfo, 0, currentVersionName)) {
+                    UpdateCheckResult.UpToDate
+                } else {
+                    // 有新版本时再尝试用 API 补充更新日志与安装包大小；失败则用 tag 推导的信息
+                    val enriched = fetchApiInfo(currentVersionCode)
+                        ?.takeIf { VersionCompare.compare(it.versionName, baseInfo.versionName) >= 0 }
+                        ?: baseInfo
+                    UpdateCheckResult.Available(enriched)
+                }
+            }
+        } catch (e: IOException) {
+            null
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    private fun fetchApiInfo(currentVersionCode: Int): UpdateInfo? = try {
+        val request = Request.Builder()
+            .url(latestUrl)
+            .header("Accept", "application/vnd.github+json")
+            .header("X-GitHub-Api-Version", "2022-11-28")
+            .header("User-Agent", "CampusAssistant-Android")
+            .build()
+        client.newCall(request).execute().use { resp ->
+            if (!resp.isSuccessful) null
+            else GitHubReleaseParser.parse(resp.body?.string().orEmpty())
+                ?.takeIf { UpdateLogic.isNewer(it, currentVersionCode, "") }
+        }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun checkViaApi(currentVersionCode: Int, currentVersionName: String): UpdateCheckResult {
         val request = Request.Builder()
             .url(latestUrl)
             .header("Accept", "application/vnd.github+json")

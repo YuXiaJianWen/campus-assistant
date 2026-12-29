@@ -343,3 +343,21 @@ SHA-256 校验值在构建时输出，可用 `certutil -hashfile 文件名 SHA25
 - 新增 `ElectricityQrGuideTest`（6 例），所有提示文案集中定义便于修改与测试。
 
 **版本**：versionCode 19、versionName 0.7.9。
+
+---
+
+## 十二、v0.8.0 更新（每次打开自动检测更新 + 安全公告）
+
+**自动检测更新**
+- App 每次启动、每次从后台回到前台都会自动检查 GitHub 最新 Release（`AppRoot.kt` 注册 `LifecycleEventObserver` 监听 `ON_START`，配合 `UpdateThrottle` 60 秒节流，避免频繁请求）；发现新版本才弹窗，手动「我的 → 检查更新」不受节流限制。
+- 优先走 `github.com/{owner}/{repo}/releases/latest` 的 302 重定向解析最新 tag（不占 API 匿名限流额度），失败或需要补充更新日志时再回退 `api.github.com`。
+
+**应用公告（安全发布）**
+- 新增「我的 → 公告」入口与启动未读弹窗；公告来自仓库 `docs/announcements.json`，必须通过 `docs/announcements.sig` 的 RSA-2048 + SHA-256 验签，验签失败或签名缺失时整份丢弃；链接仅允许 GitHub 与项目 Pages 白名单。
+- 发布者在仓库 Actions 运行 **Publish announcement**（填写标题/正文/级别/置顶/有效天数即可），由 `tools/announce.py` 写入 JSON、签名并提交；私钥只存于 Actions Secret `ANNOUNCE_PRIVATE_KEY`。
+- 一次性配置与详细步骤见 `docs/github-release-and-update.md` 第七节；`docs/announcements.pub.pem` 为与 App 内置公钥一致的公开文件。
+- 隐私政策「第三方服务与 SDK」同步补充：GitHub 用于应用更新检查与公告读取。
+
+**测试与版本**
+- 新增 `AnnouncementTest`（11 例：解析、字段校验、链接白名单、过期、置顶排序、RSA 验签防篡改/换钥）与 `UpdateModelsTest` 的节流/重定向解析/tag 推导 3 例；测试总数 168 例全部通过。
+- 版本：versionCode 20、versionName 0.8.0。

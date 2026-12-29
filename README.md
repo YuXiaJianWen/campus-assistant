@@ -105,3 +105,10 @@ campus-app/
 ## 下载页面
 
 - 在线下载页（含真实下载次数统计）：<https://yuxiajianwen.github.io/campus-assistant/>（源码 `docs/index.html`，GitHub Pages 发布）。
+
+## 自动更新与公告（v0.8.0）
+
+- **每次打开自动检测更新**：启动 / 回到前台触发一次检查（60 秒节流），发现新版本弹窗；「我的 → 检查更新」可手动触发。
+- **应用公告**：启动时读取 `docs/announcements.json` 并校验 `docs/announcements.sig`（RSA-2048 + SHA-256，App 只内置公钥），未读公告弹窗，也可从「我的 → 公告」查看全部。
+- **发布公告**：先配置仓库 Secret `ANNOUNCE_PRIVATE_KEY`（私钥内容，仅保存在发布者本机与 Actions Secret），再到仓库 Actions → **Publish announcement** → Run workflow 填写标题/正文/级别/置顶/有效天数即可；本地也可用 `python3 tools/announce.py add --title ... --body ... --key <private.pem>` 后提交。详见 `docs/github-release-and-update.md` 第七节。
+- 自动更新与公告的隐私说明已同步到用户协议/隐私政策（GitHub 仅用于检查更新、读取公告与下载安装包，不携带账号或个人信息）。

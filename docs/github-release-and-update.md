@@ -168,3 +168,48 @@ git push origin v0.7.7
 - 页面做了 5 分钟 `sessionStorage` 缓存，避免频繁请求触发 GitHub 未登录 API 限流（60 次/小时/IP）；取不到数据时会提示并给出 GitHub Releases 兜底链接，不影响下载。
 - 启用方式（已完成）：仓库 Settings → Pages → Source 选 `Deploy from a branch`，分支 `main`、目录 `/docs`，保存即可。`docs/.nojekyll` 用于跳过 Jekyll 处理。
 - 如果你想要**不依赖 GitHub 的独立计数**（比如以后加国内镜像下载、精确统计“点击下载”次数），可以在 Cloudflare Workers + KV 或 Vercel 上放一个 `/api/count` 接口：下载链接先请求 `POST /api/count?file=v0.7.8` 计数并返回 302 到真实 APK 地址，页面再从该接口读计数。目前先用 GitHub 自带统计，零成本、无需服务器。
+
+---
+
+## 七、应用公告（安全发布，v0.8.0）
+
+App 每次打开 / 回到前台时（与检查更新一样有 60 秒节流）会读取 `docs/announcements.json`，发现未读公告就弹窗，并在「我的 → 公告」里可查看全部。
+
+**安全机制**
+
+- 公告文件必须带 `docs/announcements.sig`（`announcements.json` 原始字节的 RSA-2048 + SHA-256 PKCS#1 v1.5 签名，Base64）。App 只内置公钥（`data/announce/AnnouncementCrypto.kt`，与 `docs/announcements.pub.pem` 一致），签名校验失败或缺失时整份公告丢弃，因此只改仓库文件或 CDN 缓存无法伪造公告。
+- 公告字段严格校验（最长条数/字数、级别、`expiresAt` 自动过期、链接只允许 `https://github.com`、`https://www.github.com`、`https://yuxiajianwen.github.io`），任何一条不合法整份忽略。
+- 私钥只在发布者的电脑和仓库 Actions Secret `ANNOUNCE_PRIVATE_KEY` 中，不进入仓库、App、APK。
+
+**一次性配置：把私钥加入仓库 Secret**
+
+1. 本机私钥位于 `C:/Users/admin/ego/announce-key-gen/private.pem`（请备份到安全位置，**丢失后将无法再验证新公告**；如泄露，需要重新生成密钥并随新版本 App 内置新公钥）。
+2. 打开仓库 <https://github.com/YuXiaJianWen/campus-assistant> → **Settings → Secrets and variables → Actions → New repository secret**。
+3. Name 填 `ANNOUNCE_PRIVATE_KEY`，Secret 填 `private.pem` 的全部内容（含 `-----BEGIN PRIVATE KEY-----` 与 `-----END PRIVATE KEY-----` 两行），保存。
+
+**发布公告（两种方式，任选其一）**
+
+方式 A：GitHub 网页（推荐，无需本地环境）
+
+1. 打开仓库 **Actions → Publish announcement → Run workflow**。
+2. 填写：标题（≤80 字）、正文（≤2000 字）、级别（`info` 通知 / `important` 重要 / `warning` 提醒）、是否置顶、有效天数（默认 7，`0` 为永久）、可选链接（只在白名单域名内有效）、可选 `id`（填已有 id 即覆盖该条，留空自动生成）。
+3. 点击 **Run workflow**。工作流会运行 `tools/announce.py add` 写入 `docs/announcements.json`、生成 `docs/announcements.sig`、用 `verify` 自检，并提交到 `main`。
+4. 约 1–2 分钟后 App 打开即可收到公告（GitHub raw 有缓存，通常很快生效）；如果刚发完没看到，等一两分钟再打开一次。
+
+方式 B：本机命令行（有私钥文件时）
+
+```bash
+cd campus-app
+python3 tools/announce.py add --title "标题" --body "正文" --level important --days 7 \
+  --key C:/Users/admin/ego/announce-key-gen/private.pem
+python3 tools/announce.py verify
+git add docs/announcements.json docs/announcements.sig && git commit -m "chore(announce): 发布公告" && git push
+```
+
+其它命令：`python3 tools/announce.py list` 查看现有公告，`python3 tools/announce.py sign --key <私钥>` 仅为现有 JSON 重新签名。
+
+**说明**
+
+- 工作流 `Publish announcement` 使用 `contents: write` 权限和内置 `GITHUB_TOKEN` 提交，无需额外 PAT；但仓库 Secret `ANNOUNCE_PRIVATE_KEY` 必须先配置，否则工作流会给出明确报错。
+- App 不会把公告展示与否上报给任何服务器；已读状态只保存在本机 `SharedPreferences`（按设备记录）。
+- 公告文件读取地址：`https://raw.githubusercontent.com/YuXiaJianWen/campus-assistant/main/docs/announcements.json`（失败时自动回退 jsDelivr），无需登录、不携带任何用户凭据。

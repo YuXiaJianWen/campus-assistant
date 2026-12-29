@@ -1,12 +1,14 @@
 package com.campus.assistant.ui.update
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.campus.assistant.BuildConfig
 import com.campus.assistant.data.update.UpdateCheckResult
 import com.campus.assistant.data.update.UpdateInfo
 import com.campus.assistant.data.update.UpdateRepository
+import com.campus.assistant.data.update.UpdateThrottle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,12 +32,15 @@ class UpdateViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = UpdateRepository(app)
     private val _state = MutableStateFlow(UpdateUiState())
     val state = _state.asStateFlow()
-    private var autoChecked = false
+    private val throttle = UpdateThrottle()
 
-    /** 启动时静默检查一次：只有发现新版本才弹窗，失败不打扰用户。 */
-    fun autoCheck() {
-        if (autoChecked) return
-        autoChecked = true
+    /**
+     * 每次 App 回到前台时调用（由 AppRoot 的 Lifecycle ON_START 触发）：
+     * 60 秒内最多检查一次；发现新版本才弹窗，失败/超时不打扰用户。
+     */
+    fun checkOnAppOpen() {
+        if (_state.value.checking || _state.value.downloading) return
+        if (!throttle.shouldCheck(SystemClock.elapsedRealtime())) return
         doCheck(silent = true)
     }
 

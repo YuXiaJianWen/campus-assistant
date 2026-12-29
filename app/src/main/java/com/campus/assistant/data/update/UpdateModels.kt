@@ -45,12 +45,66 @@ object UpdateLogic {
         else VersionCompare.isNewer(info.versionName, currentVersionName)
 }
 
+/** 前台自动检查节流：冷启动/首次调用立即执行，之后 minIntervalMs 内不重复。 */
+class UpdateThrottle(private val minIntervalMs: Long = 60_000L) {
+    private var lastAt = Long.MIN_VALUE
+
+    fun shouldCheck(nowElapsedMs: Long): Boolean {
+        if (lastAt != Long.MIN_VALUE && nowElapsedMs >= lastAt && nowElapsedMs - lastAt < minIntervalMs) {
+            return false
+        }
+        lastAt = nowElapsedMs
+        return true
+    }
+}
+
 /** 解析 GitHub Releases API 的 `releases/latest` 返回 JSON。 */
 object GitHubReleaseParser {
     private val versionCodeRegex = Regex("versionCode\\s*[:=]\\s*(\\d+)", RegexOption.IGNORE_CASE)
 
     fun parseVersionCode(notes: String): Int =
         versionCodeRegex.find(notes)?.groupValues?.getOrNull(1)?.toIntOrNull() ?: 0
+
+    /**
+     * 解析 `https://github.com/{owner}/{repo}/releases/latest` 的 302 Location，
+     * 得到最新 tag（如 `v0.8.0`）。这条路径不占用 GitHub API 匿名限流额度。
+     * 域名/仓库不匹配、地址畸形时返回 null。
+     */
+    fun parseLatestLocation(location: String, owner: String, repo: String): String? {
+        if (location.isBlank()) return null
+        val path = try {
+            java.net.URI(location.trim()).path
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        val prefix = "/$owner/$repo/releases/tag/"
+        if (!path.startsWith(prefix, ignoreCase = true)) return null
+        val tag = path.substring(prefix.length).trim('/')
+        if (tag.isEmpty() || tag.contains('/')) return null
+        return tag
+    }
+
+    /**
+     * 根据 tag 推导 Release 资产地址（与 release.yml 的命名约定一致）：
+     * `campus-assistant-{tag}.apk` 与 `SHA256SUMS.txt`。
+     */
+    fun buildFromTag(tag: String, owner: String, repo: String): UpdateInfo? {
+        val t = tag.trim()
+        if (!t.startsWith("v") || t.length < 2) return null
+        val normalized = VersionCompare.normalize(t)
+        if (normalized.isEmpty()) return null
+        val base = "https://github.com/$owner/$repo/releases/download/$t"
+        return UpdateInfo(
+            tagName = t,
+            versionName = normalized,
+            versionCode = 0,
+            notes = "",
+            apkName = "campus-assistant-$t.apk",
+            apkUrl = "$base/campus-assistant-$t.apk",
+            apkSize = 0L,
+            sha256SumsUrl = "$base/SHA256SUMS.txt"
+        )
+    }
 
     /** JSON 非法、为草稿或没有 APK 资产时返回 null。 */
     fun parse(json: String): UpdateInfo? {
