@@ -1,0 +1,25 @@
+# Gradle / Android
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# 发布签名材料（切勿提交）
+keystore.properties
+*.jks
+*.keystore
+
+# 分析用参考工程与抓取产物（含第三方源码，不随应用源码分发）
+analysis/
+docs/*.log
+# 本地产出物（APK / 源码压缩包，由 GitHub Releases 分发）
+dist/
+
+# 系统文件
+.DS_Store
+Thumbs.db

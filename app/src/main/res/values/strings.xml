@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">湖师大文理助手</string>
+    <string name="scan_close">关闭扫码</string>
+    <string name="scan_hint_text">将趣智校园设备上的二维码放入取景框</string>
+    <string name="scan_manual_input">无法扫码？手动输入设备码</string>
+</resources>
