@@ -3,141 +3,866 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>湖师大文理助手 · 下载</title>
+<title>湖师大文理助手 · 校园课表、洗澡饮水、电费查询</title>
+<meta name="description" content="湖师大文理助手是一款面向本校学生的第三方校园工具：同步教务课表，一键开启趣智校园洗澡与饮水，查询寝室电费走势，支持离线缓存与在线更新。">
+<meta property="og:title" content="湖师大文理助手 · 下载">
+<meta property="og:description" content="课表、洗澡、饮水、电费，都在手边。">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="school-badge.png">
 <style>
-  :root {
-    --bg: #f2f6fc;
-    --card: #ffffff;
-    --text: #14213d;
-    --sub: #6b7a90;
-    --accent: #0a84ff;
-    --accent-2: #34c759;
-    --line: rgba(20, 33, 61, 0.08);
-    --radius: 22px;
+  :root{
+    --bg:#F3F6FB; --card:#FFFFFF; --ink:#0E1B2E; --ink2:#5B6B82; --ink3:#8794A8;
+    --line:rgba(14,27,46,.08); --line2:rgba(14,27,46,.14);
+    --blue:#0A84FF; --blue-soft:#E6F1FF; --mint:#12B76A; --mint-soft:#E3F7EE;
+    --amber:#F79009; --amber-soft:#FFF4E0; --violet:#6E56CF; --violet-soft:#EFEBFB;
+    --red:#E5484D;
+    --r-lg:28px; --r-md:20px; --r-sm:14px;
+    --ease:cubic-bezier(.22,1,.36,1);
+    --shadow:0 18px 50px -24px rgba(16,42,84,.28), 0 2px 6px rgba(16,42,84,.04);
   }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
-  body {
-    background: radial-gradient(1200px 600px at 50% -10%, #dbeafe 0%, var(--bg) 55%) no-repeat, var(--bg);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    -webkit-font-smoothing: antialiased;
-    line-height: 1.55;
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(rgba(14,27,46,.055) 1px, transparent 1px) 0 0/22px 22px,
+      var(--bg);
+    color:var(--ink);
+    font-family:"SF Pro Display","PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.6;
+    overflow-x:hidden;
   }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 48px; }
-  header.hero { text-align: center; padding: 18px 8px 10px; }
-  .logo {
-    width: 84px; height: 84px; margin: 0 auto 14px; border-radius: 22px;
-    background: linear-gradient(135deg, #0a84ff, #5ac8fa);
-    display: flex; align-items: center; justify-content: center;
-    color: #fff; font-size: 36px; font-weight: 700;
-    box-shadow: 0 12px 30px rgba(10, 132, 255, 0.28);
+  a{color:inherit}
+  img,svg{display:block}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:8px}
+
+  /* ---------- nav ---------- */
+  .nav{position:sticky;top:14px;z-index:60;margin-top:16px}
+  .nav-inner{
+    max-width:1000px;margin:0 auto;height:58px;padding:0 10px 0 16px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:rgba(255,255,255,.82);backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);
+    border:1px solid rgba(255,255,255,.95);border-radius:999px;
+    box-shadow:0 10px 30px -16px rgba(16,42,84,.25);
   }
-  h1 { font-size: 26px; margin: 0 0 6px; letter-spacing: 0.5px; }
-  .hero p { margin: 0; color: var(--sub); font-size: 14px; }
-  .card {
-    background: var(--card); border-radius: var(--radius);
-    box-shadow: 0 10px 34px rgba(16, 42, 84, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    padding: 20px; margin-top: 16px;
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:650;font-size:15px;letter-spacing:.01em;white-space:nowrap}
+  .brand .mark{
+    width:32px;height:32px;border-radius:50%;background:#fff;object-fit:cover;flex:none;display:block;
+    box-shadow:0 2px 8px rgba(10,36,99,.18);
   }
-  .latest .row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .tag { font-size: 22px; font-weight: 700; }
-  .date { color: var(--sub); font-size: 13px; }
-  .meta { color: var(--sub); font-size: 13px; margin-top: 4px; }
-  .cta {
-    display: block; text-align: center; text-decoration: none;
-    margin-top: 16px; padding: 15px 16px; border-radius: 16px;
-    background: linear-gradient(135deg, #0a84ff, #2f9bff);
-    color: #fff; font-size: 17px; font-weight: 700;
-    box-shadow: 0 10px 22px rgba(10, 132, 255, 0.28);
-    transition: transform .08s ease, box-shadow .15s ease;
+  .nav-links{display:flex;align-items:center;gap:2px}
+  .nav-links a{
+    text-decoration:none;font-size:14px;color:var(--ink2);padding:8px 14px;border-radius:999px;
+    transition:color .25s var(--ease), background .25s var(--ease);white-space:nowrap;
   }
-  .cta:active { transform: scale(0.985); }
-  .cta.secondary {
-    background: #eef4ff; color: var(--accent); box-shadow: none; font-size: 14px; font-weight: 600;
-    padding: 11px 14px; margin-top: 10px;
+  .nav-links a:hover{color:var(--ink);background:rgba(14,27,46,.05)}
+  .nav-cta{
+    display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-size:14px;font-weight:600;
+    background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;white-space:nowrap;
+    transition:transform .25s var(--ease), background .25s var(--ease);
   }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 16px; }
-  .stat {
-    background: #f6f9ff; border-radius: 16px; padding: 12px 8px; text-align: center;
-    border: 1px solid var(--line);
+  .nav-cta:hover{background:#1C2C44}
+  .nav-cta:active{transform:scale(.97)}
+
+  /* ---------- hero ---------- */
+  .hero{display:grid;grid-template-columns:1.06fr .94fr;gap:48px;align-items:center;padding:64px 0 40px}
+  .hero h1{
+    font-size:clamp(34px,4.3vw,50px);line-height:1.18;letter-spacing:-.025em;font-weight:700;margin:0 0 18px;
+    max-width:640px;text-wrap:balance;
   }
-  .stat .num { font-size: 22px; font-weight: 700; color: var(--accent); }
-  .stat .lbl { font-size: 12px; color: var(--sub); margin-top: 2px; }
-  .section-title { font-size: 15px; font-weight: 700; color: var(--sub); margin: 22px 4px 8px; letter-spacing: .5px; }
-  .notes {
-    white-space: pre-wrap; word-break: break-word; font-size: 13.5px; color: #33425c;
-    background: #f8fafd; border-radius: 14px; padding: 12px 14px; margin-top: 14px;
-    border: 1px solid var(--line); max-height: 260px; overflow: auto;
+  .hero h1 em{font-style:normal;color:var(--blue)}
+  .hero .lead{font-size:17px;line-height:1.75;color:var(--ink2);max-width:560px;margin:0 0 28px;text-wrap:pretty}
+  .cta-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+    font-size:16px;font-weight:650;padding:14px 22px;border-radius:16px;border:0;cursor:pointer;
+    transition:transform .25s var(--ease), box-shadow .25s var(--ease), background .25s var(--ease);
+    font-family:inherit;
   }
-  .hint { font-size: 12.5px; color: var(--sub); margin-top: 10px; }
-  .hint b { color: #33425c; }
-  .hist-item { padding: 12px 4px; border-bottom: 1px solid var(--line); }
-  .hist-item:last-child { border-bottom: 0; }
-  .hist-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .hist-tag { font-weight: 700; font-size: 15px; }
-  .pill { font-size: 12px; color: var(--accent); background: #eaf3ff; padding: 2px 9px; border-radius: 999px; }
-  .hist-meta { font-size: 12.5px; color: var(--sub); margin-top: 3px; }
-  .hist-links a { color: var(--accent); text-decoration: none; font-size: 13px; margin-right: 12px; }
-  .err { color: #b54708; background: #fffaeb; border: 1px solid #fedf89; border-radius: 14px; padding: 10px 12px; font-size: 13px; margin-top: 12px; display: none; }
-  footer { text-align: center; color: var(--sub); font-size: 12.5px; margin-top: 26px; line-height: 1.9; }
-  footer a { color: var(--accent); text-decoration: none; }
-  .loading { color: var(--sub); font-size: 13.5px; }
-  @media (max-width: 420px) {
-    .stat .num { font-size: 19px; }
-    h1 { font-size: 23px; }
+  .btn-primary{background:var(--blue);color:#fff;box-shadow:0 12px 26px -10px rgba(10,132,255,.6)}
+  .btn-primary:hover{box-shadow:0 18px 34px -12px rgba(10,132,255,.7);transform:translateY(-1px)}
+  .btn-primary:active{transform:scale(.98)}
+  .btn-ghost{background:rgba(255,255,255,.85);color:var(--ink);border:1px solid var(--line2)}
+  .btn-ghost:hover{background:#fff}
+  .btn svg{width:18px;height:18px}
+  .cta-note{font-size:13px;color:var(--ink3);margin:14px 0 0}
+  .trust{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-wrap:wrap;gap:10px 18px}
+  .trust li{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--ink2)}
+  .trust svg{width:16px;height:16px;color:var(--mint);flex:none}
+
+  .hero-visual{position:relative;display:flex;justify-content:center;align-items:center;min-height:520px}
+  .hero-blob{
+    position:absolute;width:420px;height:420px;border-radius:50%;background:#DCEAFF;
+    top:50%;left:50%;transform:translate(-50%,-50%);
+  }
+  .hero-blob.b2{width:190px;height:190px;background:#E7F7EF;left:auto;right:-20px;top:12%;transform:none}
+  .float-card{
+    position:absolute;z-index:3;background:rgba(255,255,255,.94);border:1px solid rgba(255,255,255,.9);
+    border-radius:16px;padding:10px 14px;box-shadow:0 16px 34px -16px rgba(16,42,84,.35);
+    backdrop-filter:blur(10px);display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--ink2);
+  }
+  .float-card b{display:block;font-size:15px;color:var(--ink);font-weight:650;line-height:1.3}
+  .float-card .dot{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(18,183,106,.15);flex:none}
+  .float-card.fc1{left:-30px;top:44px}
+  .float-card.fc2{right:-22px;bottom:86px}
+  .float-card .fc-ico{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}
+  .float-card .fc-ico svg{width:17px;height:17px}
+
+  /* ---------- phone mockup ---------- */
+  .phone{
+    position:relative;z-index:2;width:250px;aspect-ratio:9/19;background:#0F1B2D;border-radius:42px;padding:8px;
+    box-shadow:0 40px 80px -30px rgba(16,42,84,.55), 0 0 0 1px rgba(255,255,255,.06) inset;
+    flex:none;
+  }
+  .phone .screen{
+    position:relative;width:100%;height:100%;background:#F4F7FC;border-radius:34px;overflow:hidden;
+    display:flex;flex-direction:column;padding:14px 12px 10px;gap:8px;
+  }
+  .phone .island{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:74px;height:20px;border-radius:999px;background:#0F1B2D;z-index:5}
+  .phone .status{display:flex;justify-content:space-between;font-size:9px;font-weight:600;color:var(--ink);padding:0 6px;margin-top:2px}
+  .phone .status .bars{display:flex;gap:2px;align-items:flex-end}
+  .phone .status .bars i{width:2.5px;background:var(--ink);border-radius:1px;display:block}
+  .phone .app-title{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 0}
+  .phone .app-title b{font-size:14px;font-weight:700;letter-spacing:-.01em}
+  .phone .app-title span{font-size:8.5px;color:var(--ink3)}
+  .phone .sub{font-size:8px;color:var(--ink3);margin-top:-5px;padding-left:2px}
+
+  /* timetable mock */
+  .wk-pills{display:flex;gap:5px;margin-top:2px}
+  .wk-pills span{flex:1;text-align:center;font-size:8.5px;padding:4px 0;border-radius:8px;background:#fff;color:var(--ink2);border:1px solid var(--line)}
+  .wk-pills span.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+  .tt{flex:1;display:grid;grid-template-columns:14px repeat(5,1fr);grid-template-rows:14px repeat(6,1fr);gap:3px;min-height:0}
+  .tt .hd{font-size:7px;color:var(--ink3);display:grid;place-items:center;font-weight:600}
+  .tt .per{font-size:7px;color:var(--ink3);display:grid;place-items:center}
+  .tt .slot{background:rgba(255,255,255,.55);border-radius:6px}
+  .tt .cc{border-radius:7px;padding:4px 3px;font-size:7px;line-height:1.25;color:#fff;overflow:hidden;display:flex;flex-direction:column;gap:1px}
+  .tt .cc b{font-size:7.5px;font-weight:650;display:block}
+  .tt .cc i{font-style:normal;font-size:6.5px;opacity:.86}
+  .c-blue{background:#3E8BFF}
+  .c-mint{background:#1FAE74}
+  .c-violet{background:#7B64D9}
+  .c-amber{background:#E8920C}
+  .phone .tabbar{margin-top:auto;height:34px;border-radius:14px;background:rgba(255,255,255,.95);box-shadow:0 6px 16px -8px rgba(16,42,84,.3);display:flex;align-items:center;justify-content:space-around;padding:0 6px}
+  .phone .tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:6px;color:var(--ink3)}
+  .phone .tabbar span i{width:14px;height:14px;border-radius:5px;display:block;background:#C9D4E4}
+  .phone .tabbar span.on{color:var(--blue);font-weight:600}
+  .phone .tabbar span.on i{background:var(--blue)}
+
+  /* qzxy mock */
+  .seg{display:flex;background:#E9EEF6;border-radius:10px;padding:2px;margin-top:2px}
+  .seg span{flex:1;text-align:center;font-size:9px;padding:5px 0;border-radius:8px;color:var(--ink2);font-weight:600}
+  .seg span.on{background:#fff;color:var(--ink);box-shadow:0 2px 6px rgba(16,42,84,.12)}
+  .bal-card{background:var(--blue);border-radius:14px;padding:11px 12px;color:#fff;margin-top:4px;box-shadow:0 10px 18px -12px rgba(10,132,255,.8)}
+  .bal-card small{font-size:7.5px;opacity:.82;display:block}
+  .bal-card b{font-size:22px;font-weight:700;letter-spacing:-.02em;display:block;line-height:1.25}
+  .bal-card em{font-style:normal;font-size:7.5px;opacity:.82}
+  .dev-row{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:9px 10px;border:1px solid var(--line);margin-top:2px}
+  .dev-row .ic{width:26px;height:26px;border-radius:9px;background:var(--mint-soft);color:var(--mint);display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+  .dev-row b{display:block;font-size:9px;font-weight:650;line-height:1.3}
+  .dev-row small{display:block;font-size:7px;color:var(--ink3)}
+  .dev-row .on-dot{margin-left:auto;font-size:7px;color:var(--mint);display:flex;align-items:center;gap:3px;font-weight:600}
+  .dev-row .on-dot i{width:5px;height:5px;border-radius:50%;background:var(--mint);display:block}
+  .big-btn{margin-top:auto;background:var(--mint);color:#fff;border-radius:16px;padding:11px 0;text-align:center;font-size:11px;font-weight:650;box-shadow:0 12px 20px -10px rgba(18,183,106,.7)}
+  .big-btn small{display:block;font-size:6.5px;font-weight:500;opacity:.9;margin-top:1px}
+  .mini-foot{text-align:center;font-size:7px;color:var(--ink3);margin-top:5px}
+
+  /* electricity mock */
+  .ebal{background:var(--amber-soft);border:1px solid #FFE0AE;border-radius:14px;padding:10px 12px;margin-top:4px}
+  .ebal .top{display:flex;justify-content:space-between;align-items:center}
+  .ebal small{font-size:7.5px;color:#9A6406;display:block}
+  .ebal b{font-size:21px;font-weight:700;letter-spacing:-.02em;color:#7A4E00;line-height:1.3;display:block}
+  .ebal .warn{font-size:6.5px;font-weight:650;color:#B54708;background:#FFE3B3;padding:2px 6px;border-radius:999px;white-space:nowrap}
+  .ebal .tip{font-size:7px;color:#9A6406;margin-top:2px}
+  .echart{background:#fff;border-radius:14px;border:1px solid var(--line);padding:9px 9px 6px;margin-top:2px}
+  .echart .ch-h{display:flex;justify-content:space-between;font-size:7px;color:var(--ink3);margin-bottom:2px}
+  .echart .ch-h b{font-size:8px;color:var(--ink)}
+  .echart svg{width:100%;height:92px}
+
+  /* mine mock */
+  .acct-card{background:var(--ink);border-radius:14px;padding:10px 12px;color:#fff;margin-top:4px}
+  .acct-card small{font-size:7px;opacity:.65;display:block}
+  .acct-card b{font-size:11px;font-weight:650;display:block;margin:1px 0 6px}
+  .chips{display:flex;gap:4px}
+  .chips span{font-size:6.5px;background:rgba(255,255,255,.14);border-radius:999px;padding:2px 6px}
+  .mrow{display:flex;align-items:center;gap:8px;background:#fff;border-radius:11px;padding:8px 10px;border:1px solid var(--line);font-size:8.5px;font-weight:550;color:var(--ink)}
+  .mrow .mi{width:20px;height:20px;border-radius:7px;display:grid;place-items:center;flex:none;font-size:9px}
+  .mrow .arrow{margin-left:auto;color:var(--ink3);font-size:10px}
+  .mrow.danger{color:var(--red)}
+  .mi-blue{background:var(--blue-soft);color:var(--blue)}
+  .mi-mint{background:var(--mint-soft);color:var(--mint)}
+  .mi-violet{background:var(--violet-soft);color:var(--violet)}
+  .mi-amber{background:var(--amber-soft);color:var(--amber)}
+
+  /* ---------- stats band ---------- */
+  .band{
+    background:#fff;border-radius:var(--r-lg);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.9);
+    display:grid;grid-template-columns:repeat(4,1fr);padding:6px;margin-top:8px;
+  }
+  .band .cell{padding:20px 24px;position:relative}
+  .band .cell + .cell::before{content:"";position:absolute;left:0;top:22%;bottom:22%;width:1px;background:var(--line)}
+  .band .k{font-size:12.5px;color:var(--ink3);margin-bottom:4px}
+  .band .v{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .band .v small{font-size:12px;font-weight:500;color:var(--ink3);letter-spacing:0;margin-left:6px}
+
+  /* ---------- tagline ---------- */
+  .tagline-sec{padding:104px 0 88px}
+  .tagline{
+    font-size:clamp(28px,4.3vw,50px);line-height:1.35;font-weight:700;letter-spacing:-.015em;
+    max-width:900px;margin:0;text-wrap:balance;
+  }
+  .tagline .w{display:inline-block;opacity:.2;transform:translateY(6px);transition:opacity .7s var(--ease), transform .7s var(--ease)}
+  .tagline-sec.in .tagline .w{opacity:1;transform:none}
+
+  /* ---------- features ---------- */
+  .sec-head{max-width:640px;margin-bottom:12px}
+  .sec-head h2{font-size:clamp(26px,3.2vw,38px);line-height:1.25;letter-spacing:-.015em;font-weight:700;margin:0 0 12px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+  .sec-head p{margin:0;color:var(--ink2);font-size:16px;line-height:1.75;text-wrap:pretty}
+  .feature{display:grid;grid-template-columns:.98fr 1.02fr;gap:56px;align-items:center;padding:56px 0}
+  .feature + .feature{border-top:1px solid var(--line)}
+  .feature.rev .txt{order:2}
+  .feature.rev .visual{order:1}
+  .fchip{
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:650;padding:6px 12px 6px 8px;
+    border-radius:999px;margin-bottom:16px;
+  }
+  .fchip svg{width:16px;height:16px}
+  .f-blue{background:var(--blue-soft);color:#0866C6}
+  .f-mint{background:var(--mint-soft);color:#0A8A50}
+  .f-amber{background:var(--amber-soft);color:#A05A00}
+  .f-violet{background:var(--violet-soft);color:#5440A8}
+  .feature h3{font-size:clamp(24px,2.6vw,32px);line-height:1.3;letter-spacing:-.015em;font-weight:700;margin:0 0 12px;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+  .feature .desc{color:var(--ink2);font-size:15.5px;line-height:1.8;margin:0 0 20px;max-width:520px;text-wrap:pretty}
+  .flist{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .flist li{display:flex;gap:11px;font-size:14.5px;line-height:1.6;color:var(--ink2)}
+  .flist li svg{width:18px;height:18px;flex:none;margin-top:2px}
+  .flist li b{color:var(--ink);font-weight:650}
+  .stage{border-radius:36px;padding:28px 20px;display:flex;justify-content:center;align-items:center;position:relative;min-height:480px}
+  .stage .phone{width:236px}
+  .stage-blue{background:#E4EFFF}
+  .stage-mint{background:#E2F5EC}
+  .stage-amber{background:#FDEFD8}
+  .stage-violet{background:#ECE8FA}
+  .stage::after{
+    content:"";position:absolute;inset:18px;border-radius:28px;border:1px dashed rgba(14,27,46,.12);pointer-events:none;
+  }
+
+  /* ---------- detail grid ---------- */
+  .details-sec{padding:64px 0 32px}
+  .dgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+  .dcard{background:var(--card);border:1px solid rgba(255,255,255,.9);border-radius:var(--r-md);padding:22px;box-shadow:0 12px 30px -22px rgba(16,42,84,.3)}
+  .dcard .di{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;margin-bottom:14px}
+  .dcard .di svg{width:20px;height:20px}
+  .dcard h4{margin:0 0 6px;font-size:16px;font-weight:650;letter-spacing:-.005em}
+  .dcard p{margin:0;font-size:13.5px;line-height:1.7;color:var(--ink2)}
+
+  /* ---------- download ---------- */
+  .download-sec{padding:64px 0 8px}
+  .dl-card{
+    background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.9);
+    padding:32px;margin-top:24px;display:grid;grid-template-columns:1.05fr .95fr;gap:32px;
+  }
+  .dl-main .verline{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .dl-main .ver{font-size:32px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .dl-main .badge{font-size:12px;font-weight:650;color:#0A8A50;background:var(--mint-soft);padding:3px 10px;border-radius:999px}
+  .dl-main .date{font-size:13px;color:var(--ink3)}
+  .dl-main .filemeta{font-size:13.5px;color:var(--ink2);margin:0 0 20px}
+  .dl-actions{display:grid;gap:10px}
+  .dl-actions .btn{width:100%}
+  .dl-actions .btn-primary{padding:16px 22px;font-size:17px}
+  .sub-links{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px}
+  .sub-links a{font-size:13px;color:var(--blue);text-decoration:none;font-weight:550}
+  .sub-links a:hover{text-decoration:underline}
+  .dl-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+  .dl-stat{background:#F6F9FE;border:1px solid var(--line);border-radius:16px;padding:13px 12px;text-align:center}
+  .dl-stat .n{font-size:24px;font-weight:700;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.25}
+  .dl-stat .l{font-size:12px;color:var(--ink3);margin-top:1px}
+  .side-card{background:#F6F9FE;border:1px solid var(--line);border-radius:var(--r-md);padding:20px;display:flex;flex-direction:column;min-height:0}
+  .side-card h4{margin:0 0 10px;font-size:14px;font-weight:650;color:var(--ink)}
+  .notes{font-size:13px;line-height:1.8;color:var(--ink2);overflow:auto;max-height:240px;padding-right:4px}
+  .notes .nh{font-weight:650;color:var(--ink);margin-top:8px}
+  .notes .nh:first-child{margin-top:0}
+  .notes .nli{padding-left:14px;position:relative}
+  .notes .nli::before{content:"";position:absolute;left:3px;top:9px;width:4px;height:4px;border-radius:50%;background:var(--ink3)}
+  .notes .np{margin:4px 0}
+  .dl-hint{font-size:12.5px;line-height:1.75;color:var(--ink3);margin-top:16px}
+  .dl-hint b{color:var(--ink2);font-weight:600}
+  .err{color:#B54708;background:#FFFAEB;border:1px solid #FEDF89;border-radius:14px;padding:12px 14px;font-size:13.5px;margin-top:14px;display:none;grid-column:1/-1}
+  .err a{color:#B54708;font-weight:600}
+  .skel{background:#EEF3FA;border-radius:10px;height:18px;animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+  #latestBody[hidden]{display:none}
+
+  /* history */
+  .hist-card{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.9);padding:10px 26px;margin-top:16px}
+  .hist-item{padding:18px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .hist-item:last-child{border-bottom:0}
+  .hist-l{min-width:0}
+  .hist-tag{font-weight:650;font-size:15px;display:flex;align-items:center;gap:8px}
+  .pill{font-size:11px;color:#0866C6;background:var(--blue-soft);padding:1px 8px;border-radius:999px;font-weight:650}
+  .hist-meta{font-size:12.5px;color:var(--ink3);margin-top:3px}
+  .hist-links{display:flex;gap:6px;flex-wrap:wrap}
+  .hist-links a{text-decoration:none;font-size:12.5px;font-weight:550;color:var(--ink2);padding:6px 12px;border-radius:999px;border:1px solid var(--line2);transition:background .25s var(--ease),color .25s var(--ease)}
+  .hist-links a:hover{background:#F4F7FC;color:var(--ink)}
+
+  /* ---------- FAQ ---------- */
+  .faq-sec{padding:64px 0 8px}
+  .faq-list{margin-top:24px;display:grid;gap:10px}
+  details.qa{background:var(--card);border-radius:18px;border:1px solid rgba(255,255,255,.9);box-shadow:0 12px 30px -24px rgba(16,42,84,.3);padding:0 22px}
+  details.qa summary{
+    list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;
+    font-size:15.5px;font-weight:600;padding:18px 0;
+  }
+  details.qa summary::-webkit-details-marker{display:none}
+  details.qa summary .plus{width:22px;height:22px;border-radius:50%;background:#F1F5FB;display:grid;place-items:center;flex:none;transition:transform .35s var(--ease)}
+  details.qa[open] summary .plus{transform:rotate(45deg)}
+  details.qa .a{font-size:14px;line-height:1.8;color:var(--ink2);padding:0 0 18px;max-width:820px}
+
+  /* ---------- footer ---------- */
+  footer{margin-top:72px;border-top:1px solid var(--line);padding:36px 0 48px;color:var(--ink3);font-size:13px}
+  .foot-inner{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;align-items:flex-start}
+  .foot-brand{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:650;font-size:14px}
+  .foot-links{display:flex;gap:20px;flex-wrap:wrap}
+  .foot-links a{text-decoration:none;color:var(--ink2)}
+  .foot-links a:hover{color:var(--ink)}
+  .foot-note{margin-top:18px;line-height:1.8;max-width:760px}
+
+  /* reveals */
+  .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s var(--ease), transform .7s var(--ease)}
+  .reveal.in{opacity:1;transform:none}
+  .reveal-d1{transition-delay:.08s}.reveal-d2{transition-delay:.16s}.reveal-d3{transition-delay:.24s}
+
+  @media (max-width:980px){
+    .hero{grid-template-columns:1fr;padding-top:44px;gap:36px}
+    .hero-visual{min-height:460px}
+    .feature{grid-template-columns:1fr;gap:28px;padding:44px 0}
+    .feature.rev .txt{order:1}
+    .feature.rev .visual{order:2}
+    .dgrid{grid-template-columns:repeat(2,1fr)}
+    .dl-card{grid-template-columns:1fr;padding:26px}
+    .band{grid-template-columns:repeat(2,1fr)}
+    .band .cell:nth-child(3)::before{display:none}
+    .band .cell:nth-child(n+3){border-top:1px solid var(--line)}
+    .stage{min-height:420px}
+  }
+  @media (max-width:680px){
+    .wrap{padding:0 18px}
+    .nav-inner{height:52px;padding:0 6px 0 12px}
+    .nav-links a{display:none}
+    .nav-links a.nav-cta{display:inline-flex}
+    .hero{padding:34px 0 26px}
+    .hero .lead{font-size:15.5px}
+    .float-card.fc1{left:-2px;top:24px}
+    .float-card.fc2{right:-2px;bottom:40px}
+    .phone{width:232px}
+    .stage .phone{width:222px}
+    .tagline-sec{padding:72px 0 56px}
+    .dgrid{grid-template-columns:1fr}
+    .dl-stats{gap:8px}
+    .dl-stat .n{font-size:20px}
+    .hist-card{padding:6px 18px}
+    .hist-item{padding:14px 0}
+    .band .cell{padding:16px 14px}
+    .band .v{font-size:23px}
+    .cta-row .btn{flex:1 1 auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
+    .reveal{opacity:1;transform:none}
+    .tagline .w{opacity:1;transform:none}
   }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header class="hero">
-    <div class="logo">湖</div>
-    <h1>湖师大文理助手</h1>
-    <p>课表 · 趣智校园洗澡饮水 · 寝室电费 · 在线更新</p>
-  </header>
+<a class="sr-only" href="#main">跳到主要内容</a>
 
-  <div class="card latest" id="latestCard">
-    <div class="loading" id="loading">正在获取最新版本信息…</div>
-    <div id="latestBody" style="display:none">
-      <div class="row">
-        <span class="tag" id="latestTag">—</span>
-        <span class="date" id="latestDate">—</span>
-      </div>
-      <div class="meta" id="latestMeta">—</div>
-      <a class="cta" id="downloadBtn" href="#" rel="noopener">下载 APK</a>
-      <a class="cta secondary" id="sumsBtn" href="#" rel="noopener">下载 SHA256SUMS.txt（校验文件）</a>
-      <div class="stats">
-        <div class="stat"><div class="num" id="statLatest">—</div><div class="lbl">本版本下载</div></div>
-        <div class="stat"><div class="num" id="statTotal">—</div><div class="lbl">累计下载</div></div>
-        <div class="stat"><div class="num" id="statReleases">—</div><div class="lbl">已发布版本</div></div>
-      </div>
-      <div class="notes" id="latestNotes"></div>
-      <div class="hint"><b>下载次数</b>来自 GitHub Release 的真实下载统计（APK 附件每下载一次 +1，数据可能有几分钟延迟）。<b>安装提示</b>：首次安装需在系统设置里允许本应用安装未知来源应用；已安装旧版本可直接覆盖升级，数据保留；也可以在 App 内「我的 → 检查更新」自动升级。</div>
-    </div>
-    <div class="err" id="errBox"></div>
+<div class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#top" aria-label="湖师大文理助手 首页"><img class="mark" src="school-badge.png" alt="" aria-hidden="true">湖师大文理助手</a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#features">功能</a>
+      <a href="#download">下载</a>
+      <a href="#faq">常见问题</a>
+      <a href="https://github.com/YuXiaJianWen/campus-assistant" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-cta" id="navDl" href="#download">下载</a>
+    </nav>
   </div>
+</div>
 
-  <div class="section-title">历史版本</div>
-  <div class="card" id="historyCard">
-    <div class="loading" id="historyLoading">加载中…</div>
-    <div id="historyBody"></div>
+<main id="main">
+  <div class="wrap" id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>课表、洗澡、饮水、电费，<br>都在<em>手边</em>。</h1>
+        <p class="lead">湖师大文理助手把本校教务课表、趣智校园用水、寝室电费查询和快递取件收进一个浅色圆角界面。登录自己的账号，随时查看，离线也能用。</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" id="heroDl" href="#download">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
+            <span id="heroDlText">下载最新版 APK</span>
+          </a>
+          <a class="btn btn-ghost" href="https://github.com/YuXiaJianWen/campus-assistant" target="_blank" rel="noopener">查看 GitHub 仓库</a>
+        </div>
+        <p class="cta-note" id="heroNote">Android 8.0 及以上 · 免费 · 支持在线更新</p>
+        <ul class="trust">
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>免费，无广告</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>凭据仅存本机</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>退出即清数据</li>
+          <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>App 内在线更新</li>
+        </ul>
+      </div>
+
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hero-blob"></div>
+        <div class="hero-blob b2"></div>
+        <div class="float-card fc1">
+          <span class="dot"></span>
+          <div><b>今日有 4 节课</b>下一节 10:00 · 高等数学</div>
+        </div>
+        <div class="float-card fc2">
+          <span class="fc-ico" style="background:var(--mint-soft);color:var(--mint)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11Z"/></svg>
+          </span>
+          <div><b>热水已就绪</b>A栋 302 · 余额 ¥36.80</div>
+        </div>
+        <div class="phone">
+          <div class="screen">
+            <div class="island"></div>
+            <div class="status"><span>09:41</span><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i></span></div>
+            <div class="app-title"><b>课表</b><span>湖师大文理助手</span></div>
+            <div class="sub">2026-2027 第一学期 · 第 16 周</div>
+            <div class="wk-pills"><span>15</span><span class="on">16</span><span>17</span><span>18</span></div>
+            <div class="tt">
+              <div class="hd"></div><div class="hd">一</div><div class="hd">二</div><div class="hd">三</div><div class="hd">四</div><div class="hd">五</div>
+              <div class="per">1</div>
+              <div class="cc c-blue" style="grid-column:2;grid-row:2"><b>高等数学</b><i>教1-101</i></div>
+              <div class="slot" style="grid-column:3;grid-row:2"></div>
+              <div class="cc c-mint" style="grid-column:4;grid-row:2"><b>大学英语</b><i>教2-305</i></div>
+              <div class="per">2</div>
+              <div class="slot" style="grid-column:2;grid-row:3"></div>
+              <div class="cc c-violet" style="grid-column:3;grid-row:3"><b>数据结构</b><i>实验楼 204</i></div>
+              <div class="slot" style="grid-column:4;grid-row:3"></div>
+              <div class="slot" style="grid-column:5;grid-row:3"></div>
+              <div class="slot" style="grid-column:6;grid-row:3"></div>
+              <div class="per">3</div>
+              <div class="slot" style="grid-column:2;grid-row:4"></div>
+              <div class="slot" style="grid-column:3;grid-row:4"></div>
+              <div class="cc c-amber" style="grid-column:4;grid-row:4"><b>体育</b><i>东操场</i></div>
+              <div class="slot" style="grid-column:5;grid-row:4"></div>
+              <div class="slot" style="grid-column:6;grid-row:4"></div>
+              <div class="per">4</div>
+              <div class="slot" style="grid-column:2;grid-row:5"></div>
+              <div class="slot" style="grid-column:3;grid-row:5"></div>
+              <div class="slot" style="grid-column:4;grid-row:5"></div>
+              <div class="slot" style="grid-column:5;grid-row:5"></div>
+              <div class="slot" style="grid-column:6;grid-row:5"></div>
+              <div class="per">5</div>
+              <div class="cc c-blue" style="grid-column:2;grid-row:6"><b>线性代数</b><i>教1-203</i></div>
+              <div class="slot" style="grid-column:3;grid-row:6"></div>
+              <div class="slot" style="grid-column:4;grid-row:6"></div>
+              <div class="slot" style="grid-column:5;grid-row:6"></div>
+              <div class="slot" style="grid-column:6;grid-row:6"></div>
+              <div class="per">6</div>
+              <div class="slot" style="grid-column:2;grid-row:7"></div>
+              <div class="slot" style="grid-column:3;grid-row:7"></div>
+              <div class="slot" style="grid-column:4;grid-row:7"></div>
+              <div class="cc c-mint" style="grid-column:5;grid-row:7"><b>英语听说</b><i>语音室 3</i></div>
+              <div class="slot" style="grid-column:6;grid-row:7"></div>
+            </div>
+            <div class="tabbar">
+              <span class="on"><i></i>课表</span><span><i></i>趣智</span><span><i></i>电费</span><span><i></i>我的</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- BAND -->
+    <section class="band reveal" aria-label="版本与下载概览">
+      <div class="cell"><div class="k">最新版本</div><div class="v" id="bandVersion">—</div></div>
+      <div class="cell"><div class="k">累计下载</div><div class="v" id="bandDownloads">—</div></div>
+      <div class="cell"><div class="k">已发布版本</div><div class="v" id="bandReleases">—</div></div>
+      <div class="cell"><div class="k">更新方式</div><div class="v" style="font-size:22px">App 内自动检测</div></div>
+    </section>
+
+    <!-- TAGLINE -->
+    <section class="tagline-sec" id="taglineSec">
+      <p class="tagline" id="tagline">从早上第一节课，到晚上最后一口热水，一个 App 全接住。</p>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="features">
+      <div class="sec-head reveal">
+        <h2>四个入口，覆盖一天的校园动线</h2>
+        <p>底部四个标签页对应四件每天都会遇到的小事，不堆功能，打开就能找到。</p>
+      </div>
+
+      <!-- feature 1 -->
+      <div class="feature">
+        <div class="txt reveal">
+          <span class="fchip f-blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+            课表
+          </span>
+          <h3>登录教务一次，课表自动排好</h3>
+          <p class="desc">按本校正方教务系统适配登录与课表接口，验证码、密码加密、会话过期都按真实流程处理。同步后保存在本机，没网也能看。</p>
+          <ul class="flist">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>按周 / 按天查看</b>，切换学期与周次，回到本周一键直达。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>正确处理<b>单双周、连堂、同一时段多门课</b>，不会互相遮挡。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>手动增删改课程、调整作息时间</b>，调课或换教室也能跟上。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>今日课程显示<b>上课倒计时</b>，还能记当天的待办事项。</span></li>
+          </ul>
+        </div>
+        <div class="visual reveal reveal-d1">
+          <div class="stage stage-blue">
+            <div class="phone">
+              <div class="screen">
+                <div class="island"></div>
+                <div class="status"><span>09:41</span><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i></span></div>
+                <div class="app-title"><b>今日 · 周二</b><span>第 16 周</span></div>
+                <div class="sub">2026-2027 第一学期 · 已同步 12:02</div>
+                <div class="dev-row" style="margin-top:4px">
+                  <span class="ic" style="background:var(--blue-soft)">01</span>
+                  <div><b>高等数学</b><small>10:00 · 教1-101 · 还有 19 分钟</small></div>
+                </div>
+                <div class="dev-row">
+                  <span class="ic" style="background:var(--violet-soft);color:var(--violet)">02</span>
+                  <div><b>数据结构</b><small>14:20 · 实验楼 204</small></div>
+                </div>
+                <div class="dev-row">
+                  <span class="ic" style="background:var(--mint-soft)">03</span>
+                  <div><b>英语听说</b><small>19:00 · 语音室 3 · 单周</small></div>
+                </div>
+                <div class="mrow" style="margin-top:2px"><span class="mi mi-amber">✓</span>今日待办 · 交实验报告</div>
+                <div class="tabbar">
+                  <span class="on"><i></i>课表</span><span><i></i>趣智</span><span><i></i>电费</span><span><i></i>我的</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- feature 2 -->
+      <div class="feature rev">
+        <div class="txt reveal">
+          <span class="fchip f-mint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-4 3-7 6-11Z"/></svg>
+            趣智校园 · 洗澡与饮水
+          </span>
+          <h3>常用设备一点即开，结束用水不用找 App</h3>
+          <p class="desc">扫码添加常去的热水表或饮水机，之后点一下就能开启或结束。操作前展示设备信息供核对，状态和本次消费实时更新。</p>
+          <ul class="flist">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>洗澡、饮水分区管理</b>，常用设备放在最上面，一点即开。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>显示<b>账户余额、设备在线状态和本次消费</b>。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>防重复点击</b>；网络超时先查询真实状态，不盲目重复开启。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>登录过期、验证码错误、设备离线、余额不足都有清楚的中文提示。</span></li>
+          </ul>
+        </div>
+        <div class="visual reveal reveal-d1">
+          <div class="stage stage-mint">
+            <div class="phone">
+              <div class="screen">
+                <div class="island"></div>
+                <div class="status"><span>09:41</span><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i></span></div>
+                <div class="app-title"><b>趣智校园</b><span>洗澡 / 饮水</span></div>
+                <div class="seg"><span class="on">洗澡</span><span>饮水</span></div>
+                <div class="bal-card">
+                  <small>账户余额</small>
+                  <b>¥ 36.80</b>
+                  <em>更新于 12:04 · 请到趣智官方 App 充值</em>
+                </div>
+                <div class="dev-row">
+                  <span class="ic">水</span>
+                  <div><b>A栋 302 · 热水表</b><small>最近使用 · 2 天前</small></div>
+                  <span class="on-dot"><i></i>在线</span>
+                </div>
+                <div class="dev-row">
+                  <span class="ic" style="background:var(--blue-soft);color:var(--blue)">饮</span>
+                  <div><b>教学楼 1F 饮水机</b><small>已收藏</small></div>
+                  <span class="on-dot"><i></i>在线</span>
+                </div>
+                <div class="big-btn">一键开启<small>开启前会再次确认设备名称</small></div>
+                <div class="mini-foot">本次消费 ¥ 0.00 · 设备已关闭</div>
+                <div class="tabbar">
+                  <span><i></i>课表</span><span class="on"><i></i>趣智</span><span><i></i>电费</span><span><i></i>我的</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- feature 3 -->
+      <div class="feature">
+        <div class="txt reveal">
+          <span class="fchip f-amber">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+            寝室电费
+          </span>
+          <h3>余额走势一眼看清，快没电了先提醒你</h3>
+          <p class="desc">用易校园账号绑定楼栋和寝室，每次查询都会记录余额与时间，自动画出变化曲线。低于你设置的预警线时，余额卡片会变成警示色。</p>
+          <ul class="flist">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>年 / 月 / 日三种视图，日视图横轴按<b>真实时间</b>排布，短时间重复记录自动合并。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>预警线自己定</b>（默认 50 元），低于 50 元时明确显示“余额不足”并给出充值指引。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>曲线标注最高点与最低点，平滑曲线避免遮挡。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--amber)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>只展示电费余额，<b>不显示用电度数</b>；数据仅保存在本机。</span></li>
+          </ul>
+        </div>
+        <div class="visual reveal reveal-d1">
+          <div class="stage stage-amber">
+            <div class="phone">
+              <div class="screen">
+                <div class="island"></div>
+                <div class="status"><span>09:41</span><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i></span></div>
+                <div class="app-title"><b>寝室电费</b><span>易校园</span></div>
+                <div class="ebal">
+                  <div class="top"><small>当前余额</small><span class="warn">余额不足</span></div>
+                  <b>¥ 42.17</b>
+                  <div class="tip">请到易校园 App 充值，避免突然停电</div>
+                </div>
+                <div class="echart">
+                  <div class="ch-h"><b>近 7 次查询</b><span>更新于 12-29 12:05</span></div>
+                  <svg viewBox="0 0 220 92" preserveAspectRatio="none" aria-hidden="true">
+                    <line x1="6" y1="22" x2="214" y2="22" stroke="#F79009" stroke-width="1" stroke-dasharray="4 4"/>
+                    <text x="212" y="17" text-anchor="end" font-size="7" fill="#B54708">预警线 ¥50</text>
+                    <path d="M10 16 C40 20 46 30 70 34 C98 39 108 46 130 52 C152 58 168 62 188 70 C198 74 204 78 210 80" fill="none" stroke="#F79009" stroke-width="2.2" stroke-linecap="round"/>
+                    <path d="M10 16 C40 20 46 30 70 34 C98 39 108 46 130 52 C152 58 168 62 188 70 C198 74 204 78 210 80 L210 90 L10 90 Z" fill="rgba(247,144,9,.12)"/>
+                    <circle cx="10" cy="16" r="3" fill="#fff" stroke="#F79009" stroke-width="2"/>
+                    <circle cx="210" cy="80" r="3.4" fill="#E5484D"/>
+                    <line x1="6" y1="90" x2="214" y2="90" stroke="#E3E9F2" stroke-width="1"/>
+                    <text x="10" y="86" font-size="6.5" fill="#8794A8" text-anchor="middle">12-23</text>
+                    <text x="110" y="86" font-size="6.5" fill="#8794A8" text-anchor="middle">12-26</text>
+                    <text x="208" y="86" font-size="6.5" fill="#8794A8" text-anchor="middle">12-29</text>
+                  </svg>
+                </div>
+                <div class="mrow" style="margin-top:2px"><span class="mi mi-amber">!</span>低于预警线时自动变色提醒</div>
+                <div class="tabbar">
+                  <span><i></i>课表</span><span><i></i>趣智</span><span class="on"><i></i>电费</span><span><i></i>我的</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- feature 4 -->
+      <div class="feature rev">
+        <div class="txt reveal">
+          <span class="fchip f-violet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v6c0 5 3.5 7.5 8 8 4.5-.5 8-3 8-8V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+            我的 · 隐私与安全
+          </span>
+          <h3>账号各管各的，数据只留在你自己的手机里</h3>
+          <p class="desc">教务账号、趣智校园账号、易校园账号分开登录，各自独立。所有凭据加密保存在本机，不上传任何第三方服务器，退出登录即清空该用户的全部本地数据。</p>
+          <ul class="flist">
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>首次打开需同意</b>《用户协议与免责声明》和《隐私政策》，不同意就不进入应用。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>支持<b>多用户切换</b>，退出登录清除该用户课表、绑定、订单与凭据。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span><b>无广告、无统计上报</b>，没有第三方 SDK 追踪。</span></li>
+            <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--violet)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg><span>「我的」里可以<b>检查更新</b>、查看项目主页和协议全文、一键跳转拼多多取件码。</span></li>
+          </ul>
+        </div>
+        <div class="visual reveal reveal-d1">
+          <div class="stage stage-violet">
+            <div class="phone">
+              <div class="screen">
+                <div class="island"></div>
+                <div class="status"><span>09:41</span><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i></span></div>
+                <div class="app-title"><b>我的</b><span>湖师大文理助手</span></div>
+                <div class="acct-card">
+                  <small>当前登录</small>
+                  <b>我的校园账号</b>
+                  <div class="chips"><span>教务 ✓</span><span>趣智 ✓</span><span>易校园 ✓</span></div>
+                </div>
+                <div class="mrow"><span class="mi mi-amber">取</span>快递取件码<span class="arrow">›</span></div>
+                <div class="mrow"><span class="mi mi-blue">更</span>检查更新<span class="arrow">›</span></div>
+                <div class="mrow"><span class="mi mi-violet">协</span>用户协议与隐私政策<span class="arrow">›</span></div>
+                <div class="mrow"><span class="mi mi-mint">码</span>GitHub 项目主页<span class="arrow">›</span></div>
+                <div class="mrow danger" style="margin-top:auto"><span class="mi" style="background:#FDECEC;color:var(--red)">退</span>退出登录并清除本机数据</div>
+                <div class="tabbar">
+                  <span><i></i>课表</span><span><i></i>趣智</span><span><i></i>电费</span><span class="on"><i></i>我的</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DETAILS -->
+    <section class="details-sec">
+      <div class="sec-head reveal">
+        <h2>还有这些让人安心的小细节</h2>
+        <p>不打扰、不重复扣费、不丢数据，是每天用得到的底气。</p>
+      </div>
+      <div class="dgrid">
+        <div class="dcard reveal">
+          <div class="di" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12H4V7Z"/><path d="M4 11h16M9 5v2M15 5v2"/></svg></div>
+          <h4>离线也能看课表</h4>
+          <p>同步过一次之后，课表、自定义课程和作息都存在本机。没信号的教学楼里照样打开，手动刷新即可更新。</p>
+        </div>
+        <div class="dcard reveal reveal-d1">
+          <div class="di" style="background:var(--mint-soft);color:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <h4>凭据加密只存本机</h4>
+          <p>账号密码用系统级加密存储，只有你的手机能解密；不会上传到我们的服务器，也没有统计 SDK。</p>
+        </div>
+        <div class="dcard reveal reveal-d2">
+          <div class="di" style="background:var(--amber-soft);color:var(--amber)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.5"/><path d="M10.3 4.2 2.8 17a2 2 0 0 0 1.7 3h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0Z"/></svg></div>
+          <h4>超时不盲目重试</h4>
+          <p>开启用水遇到网络超时，会先查询设备实际状态，再决定是否继续，避免重复开启和重复扣费。</p>
+        </div>
+        <div class="dcard reveal">
+          <div class="di" style="background:var(--violet-soft);color:var(--violet)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 19h16"/></svg></div>
+          <h4>App 内在线更新</h4>
+          <p>「我的 → 检查更新」读取 GitHub 最新版本，下载后校验 SHA-256 与签名，确认来源一致才提示安装。</p>
+        </div>
+        <div class="dcard reveal reveal-d1">
+          <div class="di" style="background:var(--mint-soft);color:var(--mint)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7v6c0 5 3.5 7.5 8 8 4.5-.5 8-3 8-8V7l-8-4Z"/></svg></div>
+          <h4>协议与隐私先行</h4>
+          <p>首次启动先阅读再同意；「我的」里随时回看全文，联系邮箱和项目主页都写在里面。</p>
+        </div>
+        <div class="dcard reveal reveal-d2">
+          <div class="di" style="background:var(--blue-soft);color:var(--blue)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3"/><path d="M8 21h8M12 18v3"/></svg></div>
+          <h4>浅色圆角，单手好按</h4>
+          <p>四个底部标签，大字清晰、常用设备置顶、内容滚到悬浮栏上方完整显示，小屏手机也不挤。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD -->
+    <section class="download-sec" id="download">
+      <div class="sec-head reveal">
+        <h2>下载最新版本</h2>
+        <p>每次发布都会自动生成 APK 与校验文件，下面的下载次数来自 GitHub Release 的真实统计。</p>
+      </div>
+
+      <div class="dl-card reveal">
+        <div class="dl-main">
+          <div id="loading">
+            <div class="skel" style="width:120px;height:30px;margin-bottom:12px"></div>
+            <div class="skel" style="width:70%;margin-bottom:10px"></div>
+            <div class="skel" style="width:100%;height:52px;border-radius:16px;margin-top:22px"></div>
+            <div class="skel" style="width:100%;height:52px;border-radius:16px;margin-top:10px"></div>
+            <div class="dl-stats" style="margin-top:22px">
+              <div class="skel" style="height:64px;border-radius:16px"></div>
+              <div class="skel" style="height:64px;border-radius:16px"></div>
+              <div class="skel" style="height:64px;border-radius:16px"></div>
+            </div>
+          </div>
+          <div id="latestBody" hidden>
+            <div class="verline">
+              <span class="ver" id="latestTag">—</span>
+              <span class="badge">最新</span>
+              <span class="date" id="latestDate">—</span>
+            </div>
+            <p class="filemeta" id="latestMeta">—</p>
+            <div class="dl-actions">
+              <a class="btn btn-primary" id="downloadBtn" href="#" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
+                <span id="downloadBtnText">下载 APK</span>
+              </a>
+              <a class="btn btn-ghost" id="sumsBtn" href="#" rel="noopener">下载 SHA256SUMS.txt（校验文件）</a>
+            </div>
+            <div class="sub-links">
+              <a id="releaseLink" href="https://github.com/YuXiaJianWen/campus-assistant/releases" target="_blank" rel="noopener">在 GitHub 查看本次 Release</a>
+              <a href="https://github.com/YuXiaJianWen/campus-assistant" target="_blank" rel="noopener">查看源代码</a>
+            </div>
+            <div class="dl-stats">
+              <div class="dl-stat"><div class="n" id="statLatest">—</div><div class="l">本版本下载</div></div>
+              <div class="dl-stat"><div class="n" id="statTotal">—</div><div class="l">累计下载</div></div>
+              <div class="dl-stat"><div class="n" id="statReleases">—</div><div class="l">已发布版本</div></div>
+            </div>
+            <p class="dl-hint"><b>下载次数</b>来自 GitHub Release 的真实统计，APK 附件每下载一次 +1，数据可能有几分钟延迟。<b>安装提示</b>：首次安装需在系统设置里允许本应用安装未知来源应用；已安装旧版本可直接覆盖升级，数据保留；也可以在 App 内「我的 → 检查更新」自动升级。</p>
+          </div>
+        </div>
+        <div class="side-card">
+          <h4>更新说明</h4>
+          <div class="notes" id="latestNotes"><div class="skel" style="width:90%"></div><div class="skel" style="width:70%;margin-top:8px"></div><div class="skel" style="width:80%;margin-top:8px"></div></div>
+        </div>
+        <div class="err" id="errBox"></div>
+      </div>
+
+      <h4 style="margin:28px 4px 0;font-size:14px;font-weight:650;color:var(--ink2)">历史版本</h4>
+      <div class="hist-card" id="historyCard">
+        <div id="historyLoading" style="padding:18px 0"><div class="skel" style="width:40%"></div></div>
+        <div id="historyBody"></div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq-sec" id="faq">
+      <div class="sec-head reveal">
+        <h2>常见问题</h2>
+        <p>第一次用之前，你可能想知道的几件事。</p>
+      </div>
+      <div class="faq-list">
+        <details class="qa" open>
+          <summary>这是学校官方 App 吗？<span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6B82" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <div class="a">不是。湖师大文理助手是为方便同学们查询和使用校园服务而开发的第三方工具，与学校、教务系统、趣智校园、易校园及拼多多没有隶属或合作关系。相关名称和标识归各自权利人所有。</div>
+        </details>
+        <details class="qa">
+          <summary>我的账号密码安全吗？<span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6B82" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <div class="a">凭据加密保存在你的手机本地，登录时只发送给对应的教务系统、趣智校园或易校园完成验证；我们不运营服务器收集这些信息，也没有广告或统计 SDK。退出登录会清除该用户在本机的全部凭据与数据。</div>
+        </details>
+        <details class="qa">
+          <summary>安装时提示“未知来源应用”怎么办？<span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6B82" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <div class="a">APK 从 GitHub 下载，属于应用商店以外的来源。按系统提示允许浏览器或文件管理器「安装未知应用」即可；首次在 App 内更新时同样需要允许本应用安装未知应用。如果已安装旧版本，可以直接覆盖升级，本地数据会保留。</div>
+        </details>
+        <details class="qa">
+          <summary>怎么升级到新版本？<span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6B82" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <div class="a">打开 App，「我的 → 检查更新」会自动读取 GitHub 上的最新版本，下载并校验后提示安装；也可以直接在本页下载最新 APK 覆盖安装。每次发布都会附上 SHA256SUMS.txt，方便核对文件完整性。</div>
+        </details>
+        <details class="qa">
+          <summary>余额、电费、课表数据准确吗？<span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6B82" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <div class="a">数据全部来自对应的学校教务系统、趣智校园和易校园，可能存在延迟、缺失或调整。上课时间地点以学校正式通知为准，余额、电费和扣费记录以官方平台为准。电费预警只是辅助提醒，请自己留意余额。</div>
+        </details>
+        <details class="qa">
+          <summary>出现重复扣费或设备关不掉怎么办？<span class="plus" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#5B6B82" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></summary>
+          <div class="a">开启用水前请核对设备名称和位置。App 已经做了防重复点击和超时先查状态，但如果仍出现重复扣费或设备无法关闭，请立即联系设备运营方处理，并可通过项目仓库反馈问题。</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="band reveal" style="margin-top:56px;grid-template-columns:1fr auto;align-items:center;gap:20px;padding:8px 8px 8px 28px">
+      <div>
+        <div class="v" style="font-size:24px">现在就把校园日常装进口袋</div>
+        <div class="k" style="margin:4px 0 0">免费下载 · Android 8.0 及以上 · 支持在线更新</div>
+      </div>
+      <a class="btn btn-primary" id="finalDl" href="#download">下载最新版 APK</a>
+    </section>
   </div>
 
   <footer>
-    <div><a href="https://github.com/YuXiaJianWen/campus-assistant" target="_blank" rel="noopener">GitHub 仓库</a> · <a href="https://github.com/YuXiaJianWen/campus-assistant/releases" target="_blank" rel="noopener">全部 Release</a> · <a href="https://github.com/YuXiaJianWen/campus-assistant/blob/main/docs/module6-%E5%8D%8F%E8%AE%AE%E4%B8%8E%E9%9A%90%E7%A7%81.md" target="_blank" rel="noopener">协议与隐私说明</a></div>
-    <div>本应用为第三方校园工具，非学校及趣智校园、易校园、拼多多官方产品。</div>
+    <div class="wrap">
+      <div class="foot-inner">
+        <div>
+          <div class="foot-brand"><img src="school-badge.png" alt="" aria-hidden="true" style="width:30px;height:30px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 2px 8px rgba(10,36,99,.18)">湖师大文理助手</div>
+        </div>
+        <nav class="foot-links" aria-label="页脚链接">
+          <a href="https://github.com/YuXiaJianWen/campus-assistant" target="_blank" rel="noopener">GitHub 仓库</a>
+          <a href="https://github.com/YuXiaJianWen/campus-assistant/releases" target="_blank" rel="noopener">全部 Release</a>
+          <a href="https://github.com/YuXiaJianWen/campus-assistant/blob/main/docs/module6-%E5%8D%8F%E8%AE%AE%E4%B8%8E%E9%9A%90%E7%A7%81.md" target="_blank" rel="noopener">协议与隐私说明</a>
+          <a href="#faq">常见问题</a>
+        </nav>
+      </div>
+      <p class="foot-note">本应用为第三方校园工具，非学校、教务系统、趣智校园、易校园或拼多多官方产品。数据来自相应平台，以官方为准。协议与隐私政策的完整内容可在 App 首次启动时阅读，也可在「我的」中随时查看。</p>
+    </div>
   </footer>
-</div>
+</main>
 
 <script>
 (function () {
   var REPO = "YuXiaJianWen/campus-assistant";
   var API = "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
-  var CACHE_KEY = "campus_releases_v1";
+  var CACHE_KEY = "campus_releases_v2";
   var CACHE_TTL = 5 * 60 * 1000;
 
+  function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c];
@@ -165,59 +890,80 @@
     return apkAssets(rel).reduce(function (s, a) { return s + (a.download_count || 0); }, 0);
   }
   function cleanNotes(body) {
-    // 去掉首行 versionCode 元信息，保留正文
     return String(body || "").replace(/^\s*versionCode:\s*\d+\s*$/m, "").trim();
+  }
+  function inline(s) {
+    return esc(s)
+      .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")
+      .replace(/`([^`]+)`/g, '<code style="font-size:12px;background:#EEF3FA;padding:1px 5px;border-radius:5px">$1</code>');
+  }
+  function renderNotes(body) {
+    var text = cleanNotes(body) || "暂无更新说明";
+    var html = "";
+    text.split(/\r?\n/).forEach(function (line) {
+      var l = line.trim();
+      if (!l) return;
+      if (/^#{1,3}\s+/.test(l)) { html += '<div class="nh">' + inline(l.replace(/^#{1,3}\s+/, "")) + "</div>"; return; }
+      if (/^[-*]\s+/.test(l)) { html += '<div class="nli">' + inline(l.replace(/^[-*]\s+/, "")) + "</div>"; return; }
+      html += '<div class="np">' + inline(l) + "</div>";
+    });
+    return html || "暂无更新说明";
   }
 
   function render(releases) {
     var list = (releases || []).filter(function (r) { return !r.draft; });
-    if (!list.length) { throw new Error("empty releases"); }
+    if (!list.length) throw new Error("empty releases");
     var latest = list[0];
     var apk = apkAssets(latest)[0];
-    if (!apk) { throw new Error("no apk asset"); }
+    if (!apk) throw new Error("no apk asset");
     var total = list.reduce(function (s, r) { return s + apkDownloads(r); }, 0);
+    var size = fmtSize(apk.size);
 
-    document.getElementById("loading").style.display = "none";
-    document.getElementById("latestBody").style.display = "block";
-    document.getElementById("latestTag").textContent = latest.tag_name + (latest.prerelease ? "（测试版）" : "");
-    document.getElementById("latestDate").textContent = "发布于 " + fmtDate(latest.published_at);
-    document.getElementById("latestMeta").textContent =
-      apk.name + " · " + fmtSize(apk.size) + " · 需要 Android 8.0 及以上";
-    var btn = document.getElementById("downloadBtn");
-    btn.href = apk.browser_download_url;
-    btn.textContent = "下载 APK（" + latest.tag_name + " · " + fmtSize(apk.size) + "）";
-    var sums = sumsAsset(latest);
-    var sumsBtn = document.getElementById("sumsBtn");
-    if (sums) { sumsBtn.href = sums.browser_download_url; sumsBtn.style.display = "block"; }
+    $("loading").style.display = "none";
+    $("latestBody").hidden = false;
+    $("latestTag").textContent = latest.tag_name + (latest.prerelease ? "（测试版）" : "");
+    $("latestDate").textContent = "发布于 " + fmtDate(latest.published_at);
+    $("latestMeta").textContent = apk.name + " · " + size + " · 需要 Android 8.0 及以上";
+    $("downloadBtn").href = apk.browser_download_url;
+    $("downloadBtnText").textContent = "下载 APK（" + latest.tag_name + " · " + size + "）";
+    $("heroDl").href = apk.browser_download_url;
+    $("heroDlText").textContent = "下载 APK · " + latest.tag_name + " · " + size;
+    $("heroNote").textContent = "Android 8.0 及以上 · " + size + " · 免费 · 支持在线更新";
+    $("finalDl").href = apk.browser_download_url;
+    $("releaseLink").href = latest.html_url;
+    var sums = sumsAsset(latest), sumsBtn = $("sumsBtn");
+    if (sums) { sumsBtn.href = sums.browser_download_url; sumsBtn.style.display = ""; }
     else { sumsBtn.style.display = "none"; }
 
-    document.getElementById("statLatest").textContent = apkDownloads(latest);
-    document.getElementById("statTotal").textContent = total;
-    document.getElementById("statReleases").textContent = list.length;
-    document.getElementById("latestNotes").textContent = cleanNotes(latest.body) || "暂无更新说明";
+    $("statLatest").textContent = apkDownloads(latest);
+    $("statTotal").textContent = total;
+    $("statReleases").textContent = list.length;
+    var vc = (String(latest.body || "").match(/versionCode:\s*(\d+)/) || [])[1];
+    $("bandVersion").innerHTML = esc(latest.tag_name) + (vc ? '<small>versionCode ' + esc(vc) + "</small>" : "");
+    $("bandDownloads").textContent = total;
+    $("bandReleases").innerHTML = esc(String(list.length)) + '<small>个</small>';
+    $("latestNotes").innerHTML = renderNotes(latest.body);
 
-    document.getElementById("historyLoading").style.display = "none";
-    var hb = document.getElementById("historyBody");
-    hb.innerHTML = list.map(function (r) {
-      var a = apkAssets(r)[0];
-      var s = sumsAsset(r);
-      return '<div class="hist-item">' +
-        '<div class="hist-head"><span class="hist-tag">' + esc(r.tag_name) + '</span>' +
-        (r === latest ? '<span class="pill">最新</span>' : '') + '</div>' +
+    $("historyLoading").style.display = "none";
+    $("historyBody").innerHTML = list.map(function (r) {
+      var a = apkAssets(r)[0], s = sumsAsset(r);
+      return '<div class="hist-item"><div class="hist-l">' +
+        '<div class="hist-tag">' + esc(r.tag_name) + (r === latest ? '<span class="pill">最新</span>' : "") + "</div>" +
         '<div class="hist-meta">' + esc(fmtDate(r.published_at)) +
-        (a ? ' · ' + esc(fmtSize(a.size)) : '') + ' · 下载 ' + apkDownloads(r) + ' 次</div>' +
+        (a ? " · " + esc(fmtSize(a.size)) : "") + " · 下载 " + apkDownloads(r) + " 次</div></div>" +
         '<div class="hist-links">' +
-        (a ? '<a href="' + esc(a.browser_download_url) + '" rel="noopener">下载 APK</a>' : '') +
-        (s ? '<a href="' + esc(s.browser_download_url) + '" rel="noopener">SHA256SUMS</a>' : '') +
+        (a ? '<a href="' + esc(a.browser_download_url) + '" rel="noopener">下载 APK</a>' : "") +
+        (s ? '<a href="' + esc(s.browser_download_url) + '" rel="noopener">SHA256SUMS</a>' : "") +
         '<a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">Release 页面</a>' +
-        '</div></div>';
+        "</div></div>";
     }).join("");
   }
 
   function showError(msg) {
-    document.getElementById("loading").style.display = "none";
-    document.getElementById("historyLoading").style.display = "none";
-    var box = document.getElementById("errBox");
+    $("loading").style.display = "none";
+    $("historyLoading").style.display = "none";
+    $("latestNotes").innerHTML = '<div class="np">暂时无法获取更新说明。</div>';
+    var box = $("errBox");
     box.style.display = "block";
     box.innerHTML = "暂时无法获取版本与下载统计（" + esc(msg) + "）。<br>下载不受影响，可前往 " +
       '<a href="https://github.com/YuXiaJianWen/campus-assistant/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载最新版本。';
@@ -237,7 +983,7 @@
   }
 
   var cached = getCached();
-  if (cached) { try { render(cached); return; } catch (e) {} }
+  if (cached) { try { render(cached); } catch (e) {} }
 
   fetch(API, { headers: { "Accept": "application/vnd.github+json" } })
     .then(function (r) {
@@ -245,7 +991,47 @@
       return r.json();
     })
     .then(function (data) { setCached(data); render(data); })
-    .catch(function (e) { showError(e && e.message ? e.message : "网络错误"); });
+    .catch(function (e) { if (!cached) showError(e && e.message ? e.message : "网络错误"); });
+
+  /* reveals */
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var revealEls = Array.prototype.slice.call(document.querySelectorAll(".reveal"));
+  if (reduced || !("IntersectionObserver" in window)) {
+    revealEls.forEach(function (el) { el.classList.add("in"); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+      });
+    }, { threshold: 0.14, rootMargin: "0px 0px -8% 0px" });
+    revealEls.forEach(function (el) { io.observe(el); });
+  }
+
+  /* tagline word reveal */
+  var tagSec = $("taglineSec"), tag = $("tagline");
+  if (tag && tagSec) {
+    var text = tag.textContent || "";
+    tag.textContent = "";
+    var count = 0;
+    Array.from(text).forEach(function (ch) {
+      var span = document.createElement("span");
+      span.className = "w";
+      span.textContent = ch === " " ? "\u00A0" : ch;
+      if (!reduced) span.style.transitionDelay = Math.min(count * 26, 780) + "ms";
+      count++;
+      tag.appendChild(span);
+    });
+    if (reduced || !("IntersectionObserver" in window)) {
+      tagSec.classList.add("in");
+    } else {
+      var io2 = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) { tagSec.classList.add("in"); io2.unobserve(tagSec); }
+        });
+      }, { threshold: 0.35 });
+      io2.observe(tagSec);
+    }
+  }
 })();
 </script>
 </body>
