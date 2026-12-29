@@ -446,8 +446,8 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
             return
         }
         DispatchQueue.main.async {
-            UIApplication.shared.open(url, options: [:]) { _ in
-                call.resolve()
+            UIApplication.shared.open(url, options: [:]) { ok in
+                call.resolve(["opened": ok])
             }
         }
     }

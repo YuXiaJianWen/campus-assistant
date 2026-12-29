@@ -48,7 +48,7 @@ interface CampusNativePlugin {
   bleScan(options: { durationMs: number }): Promise<{ devices: BleDevice[]; error?: string | null }>;
   qrLogin(options: QrLoginParams): Promise<QrLoginResult & { message?: string }>;
   cancelQrLogin(): Promise<void>;
-  openExternal(options: { url: string }): Promise<void>;
+  openExternal(options: { url: string }): Promise<{ opened: boolean }>;
   appInfo(): Promise<{ version: string; build: string; platform: string }>;
   keepAwake(options: { enabled: boolean }): Promise<void>;
 }
@@ -169,11 +169,13 @@ export async function cancelQrLogin(): Promise<void> {
   if (isNative()) await plugin.cancelQrLogin();
 }
 
-export async function openExternal(url: string): Promise<void> {
+export async function openExternal(url: string): Promise<boolean> {
   if (isNative()) {
-    await plugin.openExternal({ url });
+    const r = await plugin.openExternal({ url });
+    return !!r.opened;
   } else {
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const w = window.open(url, '_blank', 'noopener,noreferrer');
+    return w != null;
   }
 }
 

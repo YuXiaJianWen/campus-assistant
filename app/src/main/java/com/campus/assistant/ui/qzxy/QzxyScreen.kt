@@ -59,7 +59,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -82,54 +81,31 @@ import com.campus.assistant.ui.scan.ScanActivity
 import com.campus.assistant.ui.shower.ShowerViewModel
 import com.campus.assistant.ui.usage.PendingOpenDialog
 import com.campus.assistant.ui.usage.UsageContent
-import com.campus.assistant.ui.usage.UsageStrings
 import com.campus.assistant.ui.usage.UsageUiState
 import com.campus.assistant.ui.usage.usageStrings
-import com.campus.assistant.ui.water.WaterViewModel
+import com.campus.assistant.ui.water.WaterAlipayPanel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val WaterGreen = Color(0xFF10B981)
 
 /**
- * 趣智校园合并页：洗澡与饮水共用同一个趣智校园账号，只登录一次即可在两者间切换。
+ * 趣智校园合并页：洗澡走趣智校园接口，饮水机在学校统一走支付宝「趣智校园」小程序，此页只提供快捷入口。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
+fun QzxyScreen(showerVm: ShowerViewModel) {
     val showerState by showerVm.state.collectAsState()
-    val waterState by waterVm.state.collectAsState()
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var kind by rememberSaveable { mutableStateOf(DeviceKind.SHOWER) }
 
-    val loggedIn = showerState.loggedIn || waterState.loggedIn
-    val activeState = if (showerState.loggedIn) showerState else waterState
-    val activeVm = when (kind) {
-        DeviceKind.SHOWER -> showerVm
-        DeviceKind.WATER -> waterVm
-    }
-    val activeUi = when (kind) {
-        DeviceKind.SHOWER -> showerState
-        DeviceKind.WATER -> waterState
-    }
-    val strings: UsageStrings = remember(kind) { usageStrings(kind) }
-
-    // 两个模块都已登录时切换无需重新登录：保持两边会话状态一致
-    LaunchedEffect(showerState.loggedIn, showerState.phone, waterState.loggedIn, waterState.phone) {
-        if (showerState.loggedIn && (!waterState.loggedIn || waterState.phone != showerState.phone)) {
-            waterVm.syncSession()
-        }
-        if (waterState.loggedIn && (!showerState.loggedIn || showerState.phone != waterState.phone)) {
-            showerVm.syncSession()
-        }
-    }
+    val loggedIn = showerState.loggedIn
 
     LaunchedEffect(Unit) {
         while (true) {
             delay(1000)
             showerVm.tick()
-            waterVm.tick()
         }
     }
 
@@ -138,16 +114,10 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
         snackbarHostState.showSnackbar(text)
         showerVm.clearNotice()
     }
-    LaunchedEffect(waterState.message, waterState.error) {
-        val text = waterState.error ?: waterState.message ?: return@LaunchedEffect
-        snackbarHostState.showSnackbar(text)
-        waterVm.clearNotice()
-    }
 
-    val currentVm by rememberUpdatedState(activeVm)
     val scanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK) {
-            currentVm.onQrScanned(result.data?.getStringExtra(ScanActivity.EXTRA_RESULT))
+            showerVm.onQrScanned(result.data?.getStringExtra(ScanActivity.EXTRA_RESULT))
         }
     }
 
@@ -175,7 +145,8 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
         bleOtherCount = 0
         bleUnknownCount = 0
         bleLookupRequested.clear()
-        val requestedKind = currentVm.kind
+        // 只有洗澡还会直接调用趣智校园接口；饮水已改为跳转支付宝小程序
+        val requestedKind = DeviceKind.SHOWER
         val started = bleScanner.start(
             onFound = found@{ device ->
                 // 已经通过类型校验并显示的设备只更新信号强度，不重复查询
@@ -191,7 +162,7 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
                     blePending += 1
                     bleScope.launch {
                         try {
-                            val info = runCatching { currentVm.lookupDeviceInfo(device.mac) }.getOrNull()
+                            val info = runCatching { showerVm.lookupDeviceInfo(device.mac) }.getOrNull()
                             val deviceKind = BleDeviceClassifier.kindOf(info)
                             when {
                                 deviceKind == null -> {
@@ -266,7 +237,7 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
     // 扫描结束且所有设备的类型识别都已完成：如果列表仍为空，才提示“未发现”
     LaunchedEffect(bleOpen, bleScanning, blePending, bleDevices.size, bleOtherCount, bleUnknownCount) {
         if (bleOpen && bleScanTick > 0 && !bleScanning && blePending == 0 && bleDevices.isEmpty() && bleMessage == null) {
-            val label = if (currentVm.kind == DeviceKind.SHOWER) "热水器/热水表" else "饮水机"
+            val label = "热水器/热水表"
             val extra = buildString {
                 if (bleOtherCount > 0) append("（已过滤 ${bleOtherCount} 台其他类型设备）")
                 if (bleUnknownCount > 0) append("（另有 ${bleUnknownCount} 台设备未能识别类型，已忽略）")
@@ -291,7 +262,29 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
                 .fillMaxSize()
         ) {
             if (!loggedIn) {
-                QzxyLogin(state = showerState, onLogin = showerVm::login)
+                // 未登录时饮水不需要账号：直接显示支付宝入口；切到洗澡才显示登录表单
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding()
+                ) {
+                    PageHeader(title = "趣智校园", subtitle = "洗澡 · 饮水")
+                    KindSegment(kind) { kind = it }
+                    AnimatedContent(
+                        targetState = kind,
+                        transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(160)) },
+                        label = "qzxyKind",
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) { shownKind ->
+                        if (shownKind == DeviceKind.WATER) {
+                            WaterAlipayPanel()
+                        } else {
+                            QzxyLogin(state = showerState, onLogin = showerVm::login)
+                        }
+                    }
+                }
             } else {
                 Column(
                     Modifier
@@ -300,66 +293,15 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
                 ) {
                     PageHeader(
                         title = "趣智校园",
-                        subtitle = "洗澡 · 饮水 · ${activeState.maskedPhone} 已登录"
+                        subtitle = "洗澡 · 饮水 · ${showerState.maskedPhone} 已登录"
                     ) {
                         GlassIconButton(
                             icon = Icons.Outlined.Refresh,
                             contentDescription = "刷新余额",
-                            onClick = {
-                                showerVm.refreshBalance()
-                                waterVm.refreshBalance()
-                            }
+                            onClick = { showerVm.refreshBalance() }
                         )
                     }
-
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                                CircleShape
-                            )
-                            .padding(4.dp)
-                    ) {
-                        listOf(DeviceKind.SHOWER to "洗澡", DeviceKind.WATER to "饮水").forEach { (k, label) ->
-                            val selected = kind == k
-                            val target = if (k == DeviceKind.SHOWER) MaterialTheme.colorScheme.primary else WaterGreen
-                            val bg by animateColorAsState(if (selected) target else Color.Transparent, label = "segment")
-                            val tint by animateColorAsState(
-                                if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                                label = "segmentTint"
-                            )
-                            Row(
-                                Modifier
-                                    .weight(1f)
-                                    .clip(CircleShape)
-                                    .background(bg, CircleShape)
-                                    .clickable(
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        indication = null
-                                    ) { kind = k }
-                                    .padding(vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    if (k == DeviceKind.SHOWER) Icons.Outlined.Shower else Icons.Outlined.WaterDrop,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    label,
-                                    color = tint,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                                )
-                            }
-                        }
-                    }
+                    KindSegment(kind) { kind = it }
 
                     AnimatedContent(
                         targetState = kind,
@@ -369,27 +311,23 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
                             .weight(1f)
                             .fillMaxWidth()
                     ) { shownKind ->
-                        val vm = when (shownKind) {
-                            DeviceKind.SHOWER -> showerVm
-                            DeviceKind.WATER -> waterVm
+                        when (shownKind) {
+                            // 学校饮水机在支付宝「趣智校园」小程序中使用：只提供快捷入口
+                            DeviceKind.WATER -> WaterAlipayPanel()
+                            DeviceKind.SHOWER -> UsageContent(
+                                kind = DeviceKind.SHOWER,
+                                strings = remember { usageStrings(DeviceKind.SHOWER) },
+                                state = showerState,
+                                onScan = { scanLauncher.launch(Intent(context, ScanActivity::class.java)) },
+                                onRefreshBalance = showerVm::refreshBalance,
+                                onFavoriteTap = showerVm::onFavoriteTap,
+                                onRemoveFavorite = showerVm::removeFavorite,
+                                onCloseOrder = showerVm::confirmClose,
+                                onRefreshActive = showerVm::refreshActive,
+                                onBleScan = onRequestBle,
+                                showHeader = false
+                            )
                         }
-                        val ui = when (shownKind) {
-                            DeviceKind.SHOWER -> showerState
-                            DeviceKind.WATER -> waterState
-                        }
-                        UsageContent(
-                            kind = shownKind,
-                            strings = remember(shownKind) { usageStrings(shownKind) },
-                            state = ui,
-                            onScan = { scanLauncher.launch(Intent(context, ScanActivity::class.java)) },
-                            onRefreshBalance = vm::refreshBalance,
-                            onFavoriteTap = vm::onFavoriteTap,
-                            onRemoveFavorite = vm::removeFavorite,
-                            onCloseOrder = vm::confirmClose,
-                            onRefreshActive = vm::refreshActive,
-                            onBleScan = onRequestBle,
-                            showHeader = false
-                        )
                     }
                 }
             }
@@ -411,7 +349,7 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 24.dp)
             ) {
-                val bleKindLabel = if (currentVm.kind == DeviceKind.SHOWER) "热水器/热水表" else "饮水机"
+                val bleKindLabel = "热水器/热水表"
                 Text(
                     "蓝牙搜索附近$bleKindLabel",
                     style = MaterialTheme.typography.titleLarge,
@@ -420,7 +358,7 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
                 Spacer(Modifier.height(4.dp))
                 Text(
                     if (bleScanning) "正在搜索附近的$bleKindLabel（名称含 KLCXKJ-Water）…"
-                    else "只显示识别为$bleKindLabel 的设备；饮水机与热水器会分开显示，设备名称会向服务器查询。",
+                    else "只显示识别为$bleKindLabel 的设备，设备名称会向服务器查询。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -458,7 +396,7 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
                                 bleScanner.stop()
                                 bleScanning = false
                                 bleOpen = false
-                                currentVm.onQrScanned(dev.mac)
+                                showerVm.onQrScanned(dev.mac)
                             }
                             val displayName = bleInfoNames[dev.mac] ?: dev.name
                             Row(
@@ -541,15 +479,58 @@ fun QzxyScreen(showerVm: ShowerViewModel, waterVm: WaterViewModel) {
             onDismiss = showerVm::dismissPending
         )
     }
-    waterState.pending?.let { pending ->
-        PendingOpenDialog(
-            pending = pending,
-            strings = usageStrings(DeviceKind.WATER),
-            busy = waterState.opInProgress,
-            onFavoriteChange = waterVm::setPendingFavorite,
-            onConfirm = waterVm::confirmOpen,
-            onDismiss = waterVm::dismissPending
-        )
+}
+
+/** 洗澡 / 饮水切换条（饮水不需要登录也能使用）。 */
+@Composable
+private fun KindSegment(selected: DeviceKind, onSelect: (DeviceKind) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(CircleShape)
+            .background(
+                MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                CircleShape
+            )
+            .padding(4.dp)
+    ) {
+        listOf(DeviceKind.SHOWER to "洗澡", DeviceKind.WATER to "饮水").forEach { (k, label) ->
+            val active = selected == k
+            val target = if (k == DeviceKind.SHOWER) MaterialTheme.colorScheme.primary else WaterGreen
+            val bg by animateColorAsState(if (active) target else Color.Transparent, label = "segment")
+            val tint by animateColorAsState(
+                if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                label = "segmentTint"
+            )
+            Row(
+                Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(bg, CircleShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onSelect(k) }
+                    .padding(vertical = 10.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    if (k == DeviceKind.SHOWER) Icons.Outlined.Shower else Icons.Outlined.WaterDrop,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    label,
+                    color = tint,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                )
+            }
+        }
     }
 }
 
@@ -561,12 +542,10 @@ private fun QzxyLogin(state: UsageUiState, onLogin: (String, String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 28.dp),
+            .padding(horizontal = 22.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
                 Icons.Outlined.Shower,
@@ -574,17 +553,10 @@ private fun QzxyLogin(state: UsageUiState, onLogin: (String, String) -> Unit) {
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(44.dp)
             )
-            Spacer(Modifier.width(6.dp))
-            Icon(
-                Icons.Outlined.WaterDrop,
-                contentDescription = null,
-                tint = WaterGreen,
-                modifier = Modifier.size(44.dp)
-            )
         }
-        Text("趣智校园", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("登录趣智校园", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text(
-            "登录一次即可同时使用洗澡与饮水：扫码或选择常用设备，一键开启/结束用水。",
+            "使用本人在学校趣智校园的账号登录，用于快捷开启/结束洗澡设备；饮水请切到“饮水”页，走支付宝小程序。",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

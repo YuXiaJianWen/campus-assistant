@@ -176,13 +176,13 @@ export function AccountScreen({
 
       <div className="card">
         <div className="card-title">
-          <span>趣智校园账号（洗澡 / 饮水）</span>
+          <span>趣智校园账号（洗澡）</span>
           <span className="muted">{qz.loggedIn ? '已登录' : '未登录'}</span>
         </div>
         <div className="muted">
           {qz.loggedIn
             ? `${qz.phone} · 常用设备 ${qz.favorites} 个 · 进行中订单 ${qz.orders} 个`
-            : '在“趣智校园”页登录后即可使用（洗澡与饮水共用同一账号）'}
+            : '在“趣智校园”页登录后即可使用；饮水机请在“饮水”页走支付宝小程序'}
         </div>
       </div>
 

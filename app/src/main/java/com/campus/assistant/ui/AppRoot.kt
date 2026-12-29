@@ -93,7 +93,6 @@ import com.campus.assistant.ui.shower.ShowerViewModel
 import com.campus.assistant.ui.usage.UsageUiState
 import com.campus.assistant.ui.update.UpdateDialog
 import com.campus.assistant.ui.update.UpdateViewModel
-import com.campus.assistant.ui.water.WaterViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -111,8 +110,6 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
     val scheduleState by scheduleVm.state.collectAsState()
     val showerVm: ShowerViewModel = viewModel()
     val showerState by showerVm.state.collectAsState()
-    val waterVm: WaterViewModel = viewModel()
-    val waterState by waterVm.state.collectAsState()
     val elecVm: ElectricityViewModel = viewModel()
     val elecState by elecVm.state.collectAsState()
     val updateVm: UpdateViewModel = viewModel()
@@ -160,12 +157,11 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
             ) {
                 when (tab) {
                     0 -> ScheduleScreen(scheduleVm)
-                    1 -> QzxyScreen(showerVm, waterVm)
+                    1 -> QzxyScreen(showerVm)
                     2 -> ElectricityScreen(elecVm)
                     else -> AccountScreen(
                         state = scheduleState,
                         showerState = showerState,
-                        waterState = waterState,
                         elecState = elecState,
                         onOpenLegal = onOpenLegal,
                         announcementState = announcementState,
@@ -175,7 +171,6 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
                         onLogout = {
                             scheduleVm.logout()
                             showerVm.logout()
-                            waterVm.logout()
                             elecVm.logout()
                         }
                     )
@@ -186,11 +181,10 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
                 selectedIndex = tab,
                 onSelect = { index ->
                     tab = index
-                    // 趣智校园（洗澡 + 饮水）与“我的”共用同一会话，切换时同步一次
+                    // 趣智校园（洗澡）与“我的”共用同一会话，切换时同步一次
                     when (index) {
                         1, 2, 3 -> {
                             showerVm.syncSession()
-                            waterVm.syncSession()
                             elecVm.syncSession()
                         }
                     }
@@ -237,7 +231,6 @@ fun AppRoot(onOpenLegal: () -> Unit = {}) {
 private fun AccountScreen(
     state: ScheduleUiState,
     showerState: UsageUiState,
-    waterState: UsageUiState,
     elecState: ElectricityUiState,
     onOpenLegal: () -> Unit,
     announcementState: AnnouncementUiState,
@@ -246,10 +239,10 @@ private fun AccountScreen(
     checkingUpdate: Boolean,
     onLogout: () -> Unit
 ) {
-    val qzxyLoggedIn = showerState.loggedIn || waterState.loggedIn
-    val qzxySession = if (showerState.loggedIn) showerState else waterState
-    val favoritesCount = showerState.favorites.size + waterState.favorites.size
-    val activeOrdersCount = showerState.activeOrders.size + waterState.activeOrders.size
+    val qzxyLoggedIn = showerState.loggedIn
+    val qzxySession = showerState
+    val favoritesCount = showerState.favorites.size
+    val activeOrdersCount = showerState.activeOrders.size
     val elecLoggedIn = elecState.loggedIn
     var confirm by remember { mutableStateOf(false) }
     Column(
@@ -282,12 +275,12 @@ private fun AccountScreen(
         AccountCard(
             icon = Icons.Outlined.Shower,
             tint = Color(0xFF34C759),
-            title = "趣智校园账号（洗澡 / 饮水）",
+            title = "趣智校园账号（洗澡）",
             primary = if (qzxyLoggedIn) "已登录 · ${qzxySession.maskedPhone}" else "未登录",
             secondary = if (qzxyLoggedIn) {
                 "常用设备 $favoritesCount 个 · 进行中订单 $activeOrdersCount 个"
             } else {
-                "在“趣智校园”页登录后即可使用（洗澡与饮水共用同一账号）"
+                "在“趣智校园”页登录后即可使用；饮水机请在“饮水”页走支付宝小程序"
             }
         )
         Spacer(Modifier.height(12.dp))

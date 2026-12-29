@@ -121,3 +121,24 @@ gradlew.bat :app:testDebugUnitTest
 ## v0.7.0 更新
 
 - 饮水机页签使用「蓝牙搜索附近饮水机」：扫描结果按设备类型过滤，只显示分类为饮水机的设备（`BleDeviceClassifier`，见 `module2-洗澡.md` 第 9 节），热水器/热水表不会出现在饮水机列表中；扫描结束无匹配时提示已过滤的其他类型设备数量。
+
+---
+
+## v0.8.1 更新：饮水机改为支付宝「趣智校园」小程序入口
+
+学校饮水机在扫码或蓝牙连接后，趣智校园会跳转到支付宝「趣智校园」小程序出水，原本的 HTTP 开启接口在本校饮水机上不适用。因此本版把「饮水」从接口开关调整为快捷入口：
+
+- **Android**
+  - 新增 `ui/water/AlipayLauncher.kt`：用 `alipays://platformapi/startapp?saId=10000007` 打开支付宝扫一扫（`openScan`），保留 `openMiniProgram(appId)` 以备小程序 appId 确认后使用；通过 `packageManager.resolveActivity` 先判断可处理再启动，失败返回 `false`。
+  - 新增 `ui/water/WaterAlipayPanel.kt`：说明卡片 +「打开支付宝扫一扫」按钮 + 三步使用说明 + 不保存饮水订单/扣费的提示；未检测到支付宝时 Toast 提示「未检测到支付宝，请先安装支付宝」。
+  - `QzxyScreen.kt`：未登录与已登录两种状态下，「洗澡 / 饮水」切换条均可切换；选中「饮水」时展示 `WaterAlipayPanel`，不再要求登录趣智校园；洗澡仍走原有扫码/蓝牙/常用设备/余额流程。`QzxyScreen(showerVm)` 去掉 `waterVm` 参数，蓝牙搜索只保留热水器/热水表；未登录页文案改为仅说明洗澡。
+  - `AppRoot.kt`：「我的」页趣智校园账号标题改为「趣智校园账号（洗澡）」，说明改为「在“趣智校园”页登录后即可使用；饮水机请在“饮水”页走支付宝小程序」。
+  - `AndroidManifest.xml` `<queries>` 增加 `com.eg.android.AlipayGphone` 包名与 `alipays`、`alipayqr` scheme（Android 11+ 包可见性）。
+  - 协议与隐私政策（`ui/legal/LegalContent.kt`）同步调整：功能描述、信息处理表新增「饮水机入口（不收集信息，仅跳转支付宝）」、第三方列表新增支付宝。
+- **iOS**
+  - `screens/QzxyScreen.tsx`：新增 `WaterAlipayCard` 组件（`openExternal('alipays://platformapi/startapp?saId=10000007')`），未登录/已登录状态下选「饮水」都直接展示该面板；未登录页增加分段切换并调整文案。
+  - `native.ts` 的 `openExternal` 改为返回 `Promise<boolean>`（原生返回 `{ opened }`，Web 端按 `window.open` 是否被拦截返回）；`CampusNativePlugin.swift` 的 `openExternal` 回调改为 `call.resolve(["opened": ok])`。
+  - `ios/App/App/Info.plist` 增加 `LSApplicationQueriesSchemes`（`alipays`、`alipayqr`、`pinduoduo`）。
+  - `screens/AccountScreen.tsx` 与 `data/legal.ts` 同步上述文案与隐私说明。
+
+> 说明：支付宝小程序的具体页面/参数未在公开渠道核实，本版只打开支付宝扫一扫，由用户扫码进入官方小程序；不在本应用内收集饮水订单或扣费信息。若后续确认了趣智校园小程序的 appId，可用已保留的 `AlipayLauncher.openMiniProgram` 直接跳转。

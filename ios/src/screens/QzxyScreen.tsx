@@ -15,7 +15,7 @@ import {
   parseSnCode,
   walletTotal,
 } from '../data/qzxy';
-import { bleScan, BleDevice, scanQr } from '../native';
+import { bleScan, BleDevice, openExternal, scanQr } from '../native';
 import { qzxyRepo } from '../app/repos';
 import { fmtDateTime, fmtMoney } from '../core/time';
 
@@ -33,6 +33,61 @@ interface ResultState {
 }
 
 const KIND_LABEL: Record<DeviceKind, string> = { shower: '洗澡', water: '饮水' };
+const ALIPAY_SCAN_URI = 'alipays://platformapi/startapp?saId=10000007';
+
+/** 饮水机在学校统一走支付宝「趣智校园」小程序，本应用只提供快捷入口。 */
+function WaterAlipayCard() {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const openAlipay = async () => {
+    if (busy) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const ok = await openExternal(ALIPAY_SCAN_URI);
+      if (!ok) setMsg('未检测到支付宝，请先安装支付宝后再试。');
+    } catch {
+      setMsg('未能打开支付宝，请确认已安装支付宝。');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className="card">
+        <div className="card-title">
+          <span>饮水机在支付宝中使用</span>
+        </div>
+        <div className="muted">
+          学校饮水机扫码或蓝牙连接后，趣智校园会打开支付宝「趣智校园」小程序出水。请在支付宝中扫码或靠近饮水机蓝牙操作，费用按小程序内显示为准。
+        </div>
+        <div style={{ marginTop: 12 }}>
+          <button className="btn" disabled={busy} onClick={() => void openAlipay()}>
+            {busy ? '正在打开…' : '打开支付宝扫一扫'}
+          </button>
+        </div>
+        {msg && (
+          <div className="banner err" style={{ marginTop: 10, marginBottom: 0 }}>
+            {msg}
+          </div>
+        )}
+      </div>
+      <div className="card flat">
+        <div className="card-title">使用步骤</div>
+        <div className="muted" style={{ marginTop: 8 }}>
+          1. 点击上方按钮打开支付宝扫一扫，扫描饮水机上的二维码；
+          <br />
+          2. 在支付宝「趣智校园」小程序中确认设备并开启出水；
+          <br />
+          3. 使用完在小程序内结束用水，费用与余额以小程序为准。
+        </div>
+      </div>
+      <div className="card flat">
+        <div className="muted">本应用只提供快捷入口，不保存饮水订单和扣费信息。</div>
+      </div>
+    </>
+  );
+}
 
 export function QzxyScreen() {
   const [kind, setKind] = useState<DeviceKind>('shower');
@@ -397,19 +452,47 @@ export function QzxyScreen() {
     );
   }
 
+  if (kind === 'water') {
+    return (
+      <div className="tab-page">
+        <div className="page-head">
+          <div>
+            <h1>趣智校园</h1>
+            <div className="sub">饮水机使用支付宝「趣智校园」小程序</div>
+          </div>
+        </div>
+        <div className="seg" style={{ display: 'flex', marginBottom: 12 }}>
+          {(['shower', 'water'] as DeviceKind[]).map((k) => (
+            <button key={k} className={kind === k ? 'on' : ''} style={{ flex: 1 }} onClick={() => setKind(k)}>
+              {KIND_LABEL[k]}
+            </button>
+          ))}
+        </div>
+        <WaterAlipayCard />
+      </div>
+    );
+  }
+
   if (!loggedIn) {
     return (
       <div className="tab-page">
         <div className="page-head">
           <div>
             <h1>趣智校园</h1>
-            <div className="sub">登录后使用洗澡与饮水设备</div>
+            <div className="sub">登录后使用洗澡设备</div>
           </div>
+        </div>
+        <div className="seg" style={{ display: 'flex', marginBottom: 12 }}>
+          {(['shower', 'water'] as DeviceKind[]).map((k) => (
+            <button key={k} className={kind === k ? 'on' : ''} style={{ flex: 1 }} onClick={() => setKind(k)}>
+              {KIND_LABEL[k]}
+            </button>
+          ))}
         </div>
         <div className="card">
           <div className="login-hero" style={{ paddingTop: 4 }}>
-            <h2 style={{ fontSize: 18 }}>趣智校园登录</h2>
-            <p>使用本人趣智校园账号；凭据加密保存在本机。</p>
+            <h2 style={{ fontSize: 18 }}>登录趣智校园</h2>
+            <p>使用本人在学校趣智校园的账号登录，用于快捷开启/结束洗澡设备；饮水请切到“饮水”页，走支付宝小程序。</p>
           </div>
           {loginErr && <div className="banner err">{loginErr}</div>}
           <label>手机号</label>
@@ -423,7 +506,7 @@ export function QzxyScreen() {
           </div>
         </div>
         <div className="card flat">
-          <div className="muted">登录后可扫码或选择常用设备，一键开启/结束洗澡与饮水设备，并查看账户余额。</div>
+          <div className="muted">登录后可扫码或选择常用设备，一键开启/结束洗澡设备，并查看账户余额。</div>
         </div>
       </div>
     );

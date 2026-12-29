@@ -18,7 +18,7 @@ class LegalDocsTest {
 
         val all = doc.intro + doc.sections.flatMap { it.paragraphs }
         assertTrue(all.any { it.bold && it.text.contains("点击“同意”") })
-        assertTrue(all.any { it.text.contains("并非学校、教务系统、趣智校园、易校园或拼多多的官方产品") })
+        assertTrue(all.any { it.text.contains("并非学校、教务系统、趣智校园、易校园、支付宝或拼多多的官方产品") })
         assertTrue(all.any { it.text.contains("不会上传到第三方") || it.text.contains("不上传至第三方") })
         assertTrue(all.any { it.text.contains("开启用水设备可能立即产生费用") })
     }
@@ -29,7 +29,7 @@ class LegalDocsTest {
         assertEquals(7, doc.sections.size)
         val text = (doc.intro + doc.sections.flatMap { listOf(LegalParagraph(it.heading)) + it.paragraphs })
             .joinToString("\n") { it.text }
-        listOf("课表查询", "洗澡与饮水", "寝室电费", "快递取件入口").forEach {
+        listOf("课表查询", "洗澡｜", "饮水机入口", "寝室电费", "快递取件入口").forEach {
             assertTrue("缺少功能说明：$it", text.contains(it))
         }
         listOf("网络", "相机", "蓝牙或附近设备", "位置").forEach {

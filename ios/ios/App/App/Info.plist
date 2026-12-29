@@ -22,6 +22,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>alipays</string>
+		<string>alipayqr</string>
+		<string>pinduoduo</string>
+	</array>
 	<key>NSCameraUsageDescription</key>
 	<string>用于扫描趣智校园设备二维码和易校园登录二维码</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
