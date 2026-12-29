@@ -105,6 +105,7 @@ campus-app/
 ## 下载页面
 
 - 在线下载页（含真实下载次数统计）：<https://yuxiajianwen.github.io/campus-assistant/>（源码 `docs/index.html`，GitHub Pages 发布）。
+- 下载方式：主下载为蓝奏云 <https://wwayw.lanzoub.com/iCMNq4l5aegb>（密码 `6666`）；GitHub Releases 作为备用下载。
 
 ## 自动更新与公告（v0.8.0）
 

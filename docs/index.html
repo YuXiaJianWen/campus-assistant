@@ -290,6 +290,10 @@
   .notes .np{margin:4px 0}
   .dl-hint{font-size:12.5px;line-height:1.75;color:var(--ink3);margin-top:16px}
   .dl-hint b{color:var(--ink2);font-weight:600}
+  .pwd-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:0 0 12px}
+  .pwd-row code{background:#EEF3FA;padding:2px 9px;border-radius:8px;font-weight:700;color:var(--ink);font-size:14px;letter-spacing:.05em}
+  .pwd-btn{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:4px 11px;font-size:12px;color:var(--ink2);cursor:pointer;font-family:inherit;font-weight:550}
+  .pwd-btn:hover{background:#F4F7FC;color:var(--ink)}
   .err{color:#B54708;background:#FFFAEB;border:1px solid #FEDF89;border-radius:14px;padding:12px 14px;font-size:13.5px;margin-top:14px;display:none;grid-column:1/-1}
   .err a{color:#B54708;font-weight:600}
   .skel{background:#EEF3FA;border-radius:10px;height:18px;animation:pulse 1.4s ease-in-out infinite}
@@ -401,13 +405,14 @@
         <h1>课表、洗澡、饮水、电费，<br>都在<em>手边</em>。</h1>
         <p class="lead">湖师大文理助手把本校教务课表、趣智校园用水、寝室电费查询和快递取件收进一个浅色圆角界面。登录自己的账号，随时查看，离线也能用。</p>
         <div class="cta-row">
-          <a class="btn btn-primary" id="heroDl" href="#download">
+          <a class="btn btn-primary" id="heroDl" href="https://wwayw.lanzoub.com/iCMNq4l5aegb" target="_blank" rel="noopener">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
-            <span id="heroDlText">下载最新版 APK</span>
+            <span id="heroDlText">蓝奏云下载 · 最新版 APK</span>
           </a>
+          <a class="btn btn-ghost" id="heroGithub" href="https://github.com/YuXiaJianWen/campus-assistant/releases/latest" target="_blank" rel="noopener">GitHub 备用下载</a>
           <a class="btn btn-ghost" href="https://github.com/YuXiaJianWen/campus-assistant" target="_blank" rel="noopener">查看 GitHub 仓库</a>
         </div>
-        <p class="cta-note" id="heroNote">Android 8.0 及以上 · 免费 · 支持在线更新</p>
+        <p class="cta-note" id="heroNote">Android 8.0 及以上 · 免费 · 支持在线更新 · 蓝奏云密码 6666</p>
         <ul class="trust">
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>免费，无广告</li>
           <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>凭据仅存本机</li>
@@ -737,7 +742,7 @@
     <section class="download-sec" id="download">
       <div class="sec-head reveal">
         <h2>下载最新版本</h2>
-        <p>每次发布都会自动生成 APK 与校验文件，下面的下载次数来自 GitHub Release 的真实统计。</p>
+        <p>主下载使用蓝奏云（密码 6666），GitHub Releases 作为备用下载；版本信息与下载统计来自 GitHub Release。</p>
       </div>
 
       <div class="dl-card reveal">
@@ -760,12 +765,14 @@
               <span class="date" id="latestDate">—</span>
             </div>
             <p class="filemeta" id="latestMeta">—</p>
+            <p class="pwd-row"><span>蓝奏云主下载</span><span>密码 <code>6666</code></span><button type="button" class="pwd-btn" id="copyPwd">复制密码</button></p>
             <div class="dl-actions">
-              <a class="btn btn-primary" id="downloadBtn" href="#" rel="noopener">
+              <a class="btn btn-primary" id="downloadBtn" href="https://wwayw.lanzoub.com/iCMNq4l5aegb" target="_blank" rel="noopener">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
-                <span id="downloadBtnText">下载 APK</span>
+                <span id="downloadBtnText">蓝奏云下载 · 最新版 APK</span>
               </a>
-              <a class="btn btn-ghost" id="sumsBtn" href="#" rel="noopener">下载 SHA256SUMS.txt（校验文件）</a>
+              <a class="btn btn-ghost" id="githubDlBtn" href="https://github.com/YuXiaJianWen/campus-assistant/releases/latest" target="_blank" rel="noopener">GitHub 备用下载</a>
+              <a class="btn btn-ghost" id="sumsBtn" href="#" target="_blank" rel="noopener">下载 SHA256SUMS.txt（校验文件）</a>
             </div>
             <div class="sub-links">
               <a id="releaseLink" href="https://github.com/YuXiaJianWen/campus-assistant/releases" target="_blank" rel="noopener">在 GitHub 查看本次 Release</a>
@@ -776,7 +783,7 @@
               <div class="dl-stat"><div class="n" id="statTotal">—</div><div class="l">累计下载</div></div>
               <div class="dl-stat"><div class="n" id="statReleases">—</div><div class="l">已发布版本</div></div>
             </div>
-            <p class="dl-hint"><b>下载次数</b>来自 GitHub Release 的真实统计，APK 附件每下载一次 +1，数据可能有几分钟延迟。<b>安装提示</b>：首次安装需在系统设置里允许本应用安装未知来源应用；已安装旧版本可直接覆盖升级，数据保留；也可以在 App 内「我的 → 检查更新」自动升级。</p>
+            <p class="dl-hint"><b>下载方式</b>：主下载为蓝奏云（密码 6666），若链接失效或需要历史版本，请使用 GitHub 备用下载。<b>下载次数</b>来自 GitHub Release 的真实统计，APK 附件每下载一次 +1，数据可能有几分钟延迟。<b>安装提示</b>：首次安装需在系统设置里允许本应用安装未知来源应用；已安装旧版本可直接覆盖升级，数据保留；也可以在 App 内「我的 → 检查更新」自动升级。</p>
           </div>
         </div>
         <div class="side-card">
@@ -831,9 +838,9 @@
     <section class="band reveal" style="margin-top:56px;grid-template-columns:1fr auto;align-items:center;gap:20px;padding:8px 8px 8px 28px">
       <div>
         <div class="v" style="font-size:24px">现在就把校园日常装进口袋</div>
-        <div class="k" style="margin:4px 0 0">免费下载 · Android 8.0 及以上 · 支持在线更新</div>
+        <div class="k" style="margin:4px 0 0">免费下载 · 蓝奏云密码 6666 · Android 8.0 及以上 · 支持在线更新</div>
       </div>
-      <a class="btn btn-primary" id="finalDl" href="#download">下载最新版 APK</a>
+      <a class="btn btn-primary" id="finalDl" href="https://wwayw.lanzoub.com/iCMNq4l5aegb" target="_blank" rel="noopener">蓝奏云下载最新版 APK</a>
     </section>
   </div>
 
@@ -859,6 +866,8 @@
 (function () {
   var REPO = "YuXiaJianWen/campus-assistant";
   var API = "https://api.github.com/repos/" + REPO + "/releases?per_page=100";
+  var LANZOU_URL = "https://wwayw.lanzoub.com/iCMNq4l5aegb";
+  var LANZOU_PWD = "6666";
   var CACHE_KEY = "campus_releases_v2";
   var CACHE_TTL = 5 * 60 * 1000;
 
@@ -924,12 +933,15 @@
     $("latestTag").textContent = latest.tag_name + (latest.prerelease ? "（测试版）" : "");
     $("latestDate").textContent = "发布于 " + fmtDate(latest.published_at);
     $("latestMeta").textContent = apk.name + " · " + size + " · 需要 Android 8.0 及以上";
-    $("downloadBtn").href = apk.browser_download_url;
-    $("downloadBtnText").textContent = "下载 APK（" + latest.tag_name + " · " + size + "）";
-    $("heroDl").href = apk.browser_download_url;
-    $("heroDlText").textContent = "下载 APK · " + latest.tag_name + " · " + size;
-    $("heroNote").textContent = "Android 8.0 及以上 · " + size + " · 免费 · 支持在线更新";
-    $("finalDl").href = apk.browser_download_url;
+    $("downloadBtn").href = LANZOU_URL;
+    $("downloadBtnText").textContent = "蓝奏云下载 · 最新版 APK";
+    $("heroDl").href = LANZOU_URL;
+    $("heroDlText").textContent = "蓝奏云下载 · 最新版 APK";
+    $("finalDl").href = LANZOU_URL;
+    $("githubDlBtn").href = apk.browser_download_url;
+    $("githubDlBtn").textContent = "GitHub 备用下载（" + latest.tag_name + " · " + size + "）";
+    $("heroGithub").href = apk.browser_download_url;
+    $("heroNote").textContent = "Android 8.0 及以上 · 蓝奏云密码 6666 · GitHub 备用 " + latest.tag_name;
     $("releaseLink").href = latest.html_url;
     var sums = sumsAsset(latest), sumsBtn = $("sumsBtn");
     if (sums) { sumsBtn.href = sums.browser_download_url; sumsBtn.style.display = ""; }
@@ -965,8 +977,9 @@
     $("latestNotes").innerHTML = '<div class="np">暂时无法获取更新说明。</div>';
     var box = $("errBox");
     box.style.display = "block";
-    box.innerHTML = "暂时无法获取版本与下载统计（" + esc(msg) + "）。<br>下载不受影响，可前往 " +
-      '<a href="https://github.com/YuXiaJianWen/campus-assistant/releases/latest" target="_blank" rel="noopener">GitHub Releases</a> 下载最新版本。';
+    box.innerHTML = "暂时无法获取版本与下载统计（" + esc(msg) + "）。<br>下载不受影响：请前往 " +
+      '<a href="' + LANZOU_URL + '" target="_blank" rel="noopener">蓝奏云（密码 6666）</a>，或 ' +
+      '<a href="https://github.com/YuXiaJianWen/campus-assistant/releases/latest" target="_blank" rel="noopener">GitHub Releases（备用）</a> 下载最新版本。';
   }
 
   function getCached() {
@@ -992,6 +1005,30 @@
     })
     .then(function (data) { setCached(data); render(data); })
     .catch(function (e) { if (!cached) showError(e && e.message ? e.message : "网络错误"); });
+
+  /* reveals */
+  var cp = $("copyPwd");
+  if (cp) {
+    cp.addEventListener("click", function () {
+      var done = function () {
+        cp.textContent = "已复制";
+        setTimeout(function () { cp.textContent = "复制密码"; }, 1800);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(LANZOU_PWD).then(done, function () {});
+      } else {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = LANZOU_PWD;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          done();
+        } catch (e) {}
+      }
+    });
+  }
 
   /* reveals */
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
