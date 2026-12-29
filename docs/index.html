@@ -793,6 +793,25 @@
         <div class="err" id="errBox"></div>
       </div>
 
+      <div class="dl-card reveal" id="iosCard">
+        <div class="dl-main">
+          <div class="verline">
+            <span class="ver">iOS 版</span>
+            <span class="badge">未签名 IPA</span>
+          </div>
+          <p class="filemeta" id="iosMeta">适用 iOS 16 及以上 · 与 Android 版相同的课表、趣智校园、电费与「我的」页面</p>
+          <div class="dl-actions">
+            <a class="btn btn-primary" id="iosDlBtn" href="https://github.com/YuXiaJianWen/campus-assistant/releases/download/v0.8.2/campus-assistant-ios-v0.8.2-unsigned.ipa" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 19h16"/></svg>
+              <span id="iosDlText">下载 iOS 未签名 IPA</span>
+            </a>
+            <a class="btn btn-ghost" id="iosSumsBtn" href="https://github.com/YuXiaJianWen/campus-assistant/releases/download/v0.8.2/SHA256SUMS.txt" target="_blank" rel="noopener">下载 SHA256SUMS.txt</a>
+            <a class="btn btn-ghost" href="https://github.com/YuXiaJianWen/campus-assistant/blob/main/docs/ios-build.md" target="_blank" rel="noopener">iOS 构建与安装说明</a>
+          </div>
+          <p class="dl-hint"><b>安装方式</b>：IPA 未签名，需要用 AltStore、Sideloadly 等自签工具（使用你自己的 Apple ID）或 TrollStore 安装到 iPhone。免费 Apple ID 签名 7 天有效，到期后重新签名即可；课表、趣智校园、电费与公告功能与 Android 版一致。</p>
+        </div>
+      </div>
+
       <h4 style="margin:28px 4px 0;font-size:14px;font-weight:650;color:var(--ink2)">历史版本</h4>
       <div class="hist-card" id="historyCard">
         <div id="historyLoading" style="padding:18px 0"><div class="skel" style="width:40%"></div></div>
@@ -895,6 +914,9 @@
   function sumsAsset(rel) {
     return (rel.assets || []).filter(function (a) { return /sha256sums\.txt$/i.test(a.name); })[0];
   }
+  function ipaAsset(rel) {
+    return (rel.assets || []).filter(function (a) { return /\.ipa$/i.test(a.name); })[0];
+  }
   function apkDownloads(rel) {
     return apkAssets(rel).reduce(function (s, a) { return s + (a.download_count || 0); }, 0);
   }
@@ -946,6 +968,16 @@
     var sums = sumsAsset(latest), sumsBtn = $("sumsBtn");
     if (sums) { sumsBtn.href = sums.browser_download_url; sumsBtn.style.display = ""; }
     else { sumsBtn.style.display = "none"; }
+    var ipa = ipaAsset(latest), iosBtn = $("iosDlBtn"), iosSums = $("iosSumsBtn");
+    if (ipa) {
+      iosBtn.href = ipa.browser_download_url;
+      $("iosDlText").textContent = "下载 iOS 未签名 IPA（" + latest.tag_name + " · " + fmtSize(ipa.size) + "）";
+      $("iosMeta").textContent = "适用 iOS 16 及以上 · " + ipa.name + " · 与 Android 版相同的课表、趣智校园、电费与「我的」页面";
+      if (sums) iosSums.href = sums.browser_download_url;
+    } else if (iosBtn) {
+      iosBtn.style.display = "none";
+      iosSums.style.display = "none";
+    }
 
     $("statLatest").textContent = apkDownloads(latest);
     $("statTotal").textContent = total;
@@ -958,13 +990,14 @@
 
     $("historyLoading").style.display = "none";
     $("historyBody").innerHTML = list.map(function (r) {
-      var a = apkAssets(r)[0], s = sumsAsset(r);
+      var a = apkAssets(r)[0], s = sumsAsset(r), ip = ipaAsset(r);
       return '<div class="hist-item"><div class="hist-l">' +
         '<div class="hist-tag">' + esc(r.tag_name) + (r === latest ? '<span class="pill">最新</span>' : "") + "</div>" +
         '<div class="hist-meta">' + esc(fmtDate(r.published_at)) +
         (a ? " · " + esc(fmtSize(a.size)) : "") + " · 下载 " + apkDownloads(r) + " 次</div></div>" +
         '<div class="hist-links">' +
         (a ? '<a href="' + esc(a.browser_download_url) + '" rel="noopener">下载 APK</a>' : "") +
+        (ip ? '<a href="' + esc(ip.browser_download_url) + '" rel="noopener">下载 IPA</a>' : "") +
         (s ? '<a href="' + esc(s.browser_download_url) + '" rel="noopener">SHA256SUMS</a>' : "") +
         '<a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">Release 页面</a>' +
         "</div></div>";

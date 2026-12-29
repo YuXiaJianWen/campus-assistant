@@ -118,3 +118,56 @@ Due to capacity constraints, jobs targeting macOS arm64 runners may experience l
 1. 等一段时间后在运行页面点 **Re-run all jobs**（或 **Actions → iOS unsigned IPA → Run workflow**）重试；
 2. 工作流当前固定使用 `macos-15-intel`（Intel 镜像）；如果仍然长期排队，可以改成 `macos-26` 或 `macos-15` 再试；
 3. 也可以在有 Mac 的电脑上按本文档第四、五节本地执行 `xcodebuild` 打包。
+
+## 八、Windows 无 Mac：xtool 本地构建未签名 IPA（已跑通）
+
+在不方便等 macOS runner 时，可以用 [xtool](https://github.com/xtool-org/xtool) 在 Windows 的 WSL2 里直接编译，同样能产出未签名 IPA。仓库里的 `ios-xtool/` 就是给 xtool 用的 SwiftPM 工程（源码/权限说明/图标/网页资源与 `ios/` 那条 Xcode 路线完全一致，改 `ios/ios/App/App` 下的 Swift 插件时记得同步一份到 `ios-xtool/Sources/CampusAssistant/`）。
+
+### 环境（只装一次）
+
+| 组件 | 说明 |
+| --- | --- |
+| WSL2 + Ubuntu 24.04 | 放在 D/E 盘（`wsl --import Ubuntu-24.04 E:\\WSL\\Ubuntu <rootfs.tar.gz> --version 2`），占用约 6 GB |
+| Swift 6.4.4（Linux） | 解压到 `/opt/swift`，`PATH=/opt/swift/usr/bin:$PATH` |
+| xtool 1.27.0 | AppImage 放到 `/usr/local/bin/xtool` |
+| zip | `sudo apt-get install -y zip`（xtool 打包 IPA 时调用） |
+| Xcode 27.3.xip | 从 Apple 开发者页面下载（约 2 GB，放 `E:\ios-toolchain\Xcode_27.3.xip`） |
+
+安装 Darwin SDK（只需一次；若 WSL 里访问 GitHub 慢，可先在 Windows 侧用 curl 预下 `toolset-x86_64.tar.gz` 与 `OpenAppleMacrosServer-x86_64.tar.gz`，再用 `XTL_TOOLSET_TARBALL` / `XTL_OAM_TARBALL` 指向本地文件）：
+
+```bash
+export PATH=/opt/swift/usr/bin:$PATH
+export XTL_TOOLSET_TARBALL=/mnt/e/ios-toolchain/toolset-x86_64.tar.gz
+export XTL_OAM_TARBALL=/mnt/e/ios-toolchain/OpenAppleMacrosServer-x86_64.tar.gz
+xtool sdk install /mnt/e/ios-toolchain/Xcode_27.3.xip     # 约 2 分钟，产出 iPhoneOS27.3.sdk 等
+xtool sdk status
+```
+
+### 构建 IPA
+
+**不要**在 `/mnt/c` 里直接构建：9p 文件系统上 Swift 构建会报 `Failed to query serialized dependencies ... CAPPluginMethod.o.scan`。要把工程复制到 WSL 的 ext4 盘再编：
+
+```bash
+export PATH=/opt/swift/usr/bin:$PATH
+SRC=/mnt/c/Users/admin/Documents/deepseek-harness/default-workspace/campus-app
+cp -r "$SRC/ios-xtool" /home/admin/work/ios-xtool && rm -rf /home/admin/work/ios-xtool/.build
+mkdir -p /home/admin/work/ios/node_modules/@capacitor /home/admin/work/ios/ios/App/App
+cp -r "$SRC/ios/node_modules/@capacitor/ios" /home/admin/work/ios/node_modules/@capacitor/ios
+cp -r "$SRC/ios/ios/App/App/public" /home/admin/work/ios/ios/App/App/public
+cp "$SRC/ios/ios/App/App/capacitor.config.json" /home/admin/work/ios/ios/App/App/
+cd /home/admin/work/ios-xtool && xtool dev build --ipa
+# 产物：/home/admin/work/ios-xtool/xtool/CampusAssistant.ipa
+```
+
+首次需要构建约 1 分钟；成功后 `xtool` 生成 `Payload/CampusAssistant.app`（arm64 Mach-O，含 `public/` 网页资源与 Capacitor 资源包）。本机实测产物：
+
+- 文件：`campus-assistant-ios-v0.8.2-unsigned.ipa`，大小 3,078,889 字节
+- SHA-256：`996d5352e1dae83144db35411af12afe782ccc79d430339c875b2b93ddd15c71`
+- Info.plist：`CFBundleIdentifier=com.campus.assistant`，`CFBundleShortVersionString=0.8.2`，`CFBundleVersion=22`，`MinimumOSVersion=16.0`，显示名「湖师大文理助手」
+- 无 `_CodeSignature`（未签名），需要用 Sideloadly / AltStore / TrollStore 自签后安装
+
+### 修改版本号时
+
+1. 改 `ios-xtool/Info.plist` 里的 `CFBundleShortVersionString` / `CFBundleVersion`（与 `ios/ios/App/App/Info.plist` 一致）；
+2. 改 `ios-xtool/Sources/CampusAssistant/` 下的 Swift 插件（与 `ios/ios/App/App` 保持同步）；
+3. 在 `ios/` 执行 `npm run build` 重新生成 `public/`，再重复上面的复制与 `xtool dev build --ipa`。
