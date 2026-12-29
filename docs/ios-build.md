@@ -1,0 +1,90 @@
+# iOS 版（Capacitor）构建与运行说明
+
+本项目原有 Android 原生版（Kotlin + Jetpack Compose）。由于 iOS 需要 Xcode 与 macOS 工具链、不能在本机（Windows）直接编译，这里采用 **Capacitor 9 容器 + 复用网页实现 + 原生能力插件** 的方案，把同样的课表、趣智校园（洗澡 / 饮水）、寝室电费、用户协议与隐私、在线公告 / 更新检查带到 iOS。
+
+目录与 Android 版并列，互不影响：
+
+```
+campus-app/
+├── app/  ...                Android 原生工程（不变）
+└── ios/
+    ├── src/                 页面、数据层与原生桥接的 TypeScript 源码（React 19 + Vite）
+    ├── scripts/web-smoke.mjs Headless Chrome 冒烟测试脚本
+    ├── capacitor.config.ts  Capacitor 配置（appId: com.campus.assistant）
+    └── ios/
+        ├── App/App.xcodeproj    Xcode 工程（SwiftUI + Capacitor 桥）
+        └── App/App/             原生入口与插件：CampusNativePlugin.swift 等
+```
+
+## 一、iOS 端实现了什么
+
+| 能力 | iOS 实现 |
+| --- | --- |
+| 页面与交互 | 与 Android 相同的 4 个底部 Tab（课表 / 趣智校园 / 电费 / 我的），浅色圆角风格，首次启动先同意《用户协议与隐私政策》 |
+| 教务课表 | `src/data/edu.ts` 直接请求本校教务系统（`http://221.233.125.126:8094/`）：RSA 加密密码、Cookie 会话保持、课表解析、周次切换、离线缓存、手动增删改课、作息时间调整 |
+| 趣智校园 | `src/data/qzxy.ts`：账号密码登录（MD5 后 10 位大写）、余额、设备信息、扫码 / 蓝牙搜索设备、一键开启 / 结束、超时先查状态、余额不足等提示；洗澡与饮水共用登录 |
+| 寝室电费 | `src/data/electricity.ts`：易校园扫码授权（本机 `127.0.0.1` 回调）、校区 → 楼栋 → 楼层 → 房间选择、余额 / 更新时间 / 趋势图（年 / 月 / 日）、预警线、历史记录 |
+| 安全存储 | `CampusNativePlugin.secureGet/secureSet/secureDelete` → iOS Keychain（`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`） |
+| 原生 HTTP | `CampusNativePlugin.httpRequest` → `URLSession`（无 Cookie 自动共享，返回 `setCookies` 由 JS 手动维护，避免 WebView CORS 限制） |
+| 扫码 | `CampusNativePlugin.scanQr` → `AVCaptureSession` + `AVCaptureMetadataOutput`（二维码） |
+| 蓝牙搜索附近设备 | `CampusNativePlugin.bleScan` → `CBCentralManager`（过滤无名称设备，名称含 `KLCXKJ-Water` 或「热水表 / 饮水」才展示） |
+| 易校园扫码登录回调 | `CampusNativePlugin.qrLogin` → `NWListener` 监听 `127.0.0.1:随机端口`，校验 token 后返回 `code/authType/platform/schoolCode` |
+| 外链 / 版本 / 屏幕常亮 | `openExternal`、`appInfo`（读取 Info.plist 版本）、`keepAwake` |
+| 在线公告与更新检查 | 公告用 RSA 公钥验签（`src/data/announce.ts`，与 Android 相同签名规则），更新检查读取 GitHub Release 并跳转下载页（iOS 不能像 Android 一样安装 APK） |
+
+> 个人隐私数据（教务 / 趣智 / 易校园凭据、会话、课表缓存、设备收藏、订单、电费历史）全部只保存在本机；退出登录会清除对应用户的本地数据。代码与资源中不包含任何真实账号、密码、Token、Cookie、姓名、学号或设备绑定信息。
+
+## 二、构建前准备（macOS）
+
+- macOS 13 及以上
+- Xcode 16 及以上（包含 iOS 16+ SDK 与命令行工具）
+- Node.js 22 及以上（自带 npm）
+- 一个 Apple ID（免费账号可装到自己的设备上，签名 7 天有效；付费开发者账号可上 TestFlight / App Store）
+
+## 三、构建步骤
+
+在 macOS 终端执行：
+
+```bash
+cd campus-app/ios
+npm ci                 # 或 npm install
+npm run build          # tsc 类型检查 + Vite 打包，产物在 dist/
+npx cap sync ios       # 复制网页产物并重建 CapApp-SPM 的本地 Swift Package 符号链接
+npx cap open ios       # 用 Xcode 打开 ios/ios/App/App.xcodeproj
+```
+
+> `npx cap sync ios` 会在 `ios/ios/App/CapApp-SPM/symlinks/` 下创建指向 `node_modules/@capacitor/ios` 等的符号链接；这一步只能在 macOS / Linux 上完成。在 Windows 上只能执行 `npx cap copy ios`（更新网页资源，不改 SPM 符号链接）。
+
+在 Xcode 中：
+
+1. 左侧选中 **App** 工程 → TARGETS 下的 **App**。
+2. **Signing & Capabilities** → 勾选 *Automatically manage signing*，Team 选择你的 Apple ID；把 **Bundle Identifier** 改成你唯一的前缀（例如 `com.yourname.campusassistant`，不要与已上架应用冲突）。
+3. 顶部运行目标选择一台 **真机 iPhone**（模拟器没有蓝牙，也没有相机扫码，只能看界面）。
+4. 点 **Run（▶）**。首次运行需在手机上信任开发者证书：**设置 → 通用 → VPN 与设备管理 → 信任**。
+
+工程内的版本号（`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`）与 Android 版同步，当前为 `0.8.0 (20)`。发布正式版前请修改为自己的版本号。
+
+## 四、权限说明（Info.plist 已配置）
+
+| Key | 文案用途 |
+| --- | --- |
+| `NSCameraUsageDescription` | 扫描趣智校园设备二维码和易校园登录二维码 |
+| `NSBluetoothAlwaysUsageDescription` | 搜索附近的趣智校园洗澡、饮水设备 |
+| `NSAppTransportSecurity` → `NSAllowsArbitraryLoads` | 本校教务系统是 `http://221.233.125.126:8094/` 明文 HTTP，需要放行 |
+
+## 五、本机已验证与未验证的部分
+
+已在 Windows 上完成并验证：
+
+- `npx tsc --noEmit` 通过；`npm run build` 成功（Vite 产出 `dist/index.html`、CSS、JS）。
+- `node scripts/web-smoke.mjs dist` 冒烟通过：首次进入显示协议页，同意后 4 个 Tab 均正常渲染、无控制台错误。
+- `npx cap copy ios` 成功把网页产物复制到 iOS 工程（`ios/ios/App/App/public`）。
+- 已核对 `CampusNativePlugin.swift` 使用到的 Capacitor 9.2.1 API（`CAPBridgeViewController.capacitorDidLoad()`、`bridge?.registerPluginInstance`、`CAPPluginCall`、`CAPPluginMethod`、`CAPBridgedPlugin`）。
+
+**未在本机验证**：Swift 代码的实际编译与真机运行（Windows 没有 Xcode）。如果首次 `xcodebuild` 报个别 API 差异，按 Xcode 提示调整即可；常见位置是 `CampusNativePlugin.swift` 的 `CAPPluginCall` 取值与 `NWListener`/`AVCapture` 相关调用。
+
+## 六、更新机制差异
+
+- **Android**：GitHub Release 内提供 APK，应用内可下载并调用系统安装器（沿用原逻辑）。
+- **iOS**：应用内只检查 GitHub Release 版本并展示更新说明、跳转下载页；实际安装需通过 Xcode、TestFlight 或 App Store 重新分发（或由你自己维护的 IPA + 企业签名）。
+- **在线公告**：与 Android 共用同一份签名公告文件与 RSA 公钥（`src/data/announce.ts`），iOS 端同样会验签，签名无效的公告不会显示。

@@ -24,6 +24,21 @@
 - [模块四：寝室电费 + 余额修复](docs/module4-电费.md)
 - [模块五：界面重做 + 取件码快捷入口（v0.5.0）](docs/module5-ui-pickup.md)
 - [打包 APK 方法与使用说明](docs/packaging-and-usage.md)
+- [iOS 版构建与运行说明（Capacitor，v0.8.0）](docs/ios-build.md)
+
+## iOS 版（Capacitor，v0.8.0）
+
+同一套功能已提供 iOS 版，源码位于 `ios/`：React 19 + Vite 实现页面与数据层，Capacitor 9 封装为 Xcode 工程（`ios/ios/App/App.xcodeproj`），原生能力由 `CampusNativePlugin.swift` 提供（Keychain 安全存储、URLSession 网络、扫码、蓝牙搜索、易校园扫码回调、外链 / 版本 / 常亮）。与 Android 版互不影响，Android 构建流程保持不变。
+
+```bash
+cd ios
+npm ci
+npm run build
+node scripts/web-smoke.mjs dist      # 可选：Headless Chrome 冒烟
+npx cap copy ios                     # Windows 可执行；macOS 用 npx cap sync ios
+```
+
+在 macOS 上用 Xcode 打开 `ios/ios/App/App.xcodeproj`、设置签名 Team 与唯一 Bundle ID 后即可在真机运行；完整步骤、权限说明与已验证 / 未验证范围见 [iOS 版构建与运行说明](docs/ios-build.md)。
 
 ## 快速编译
 
