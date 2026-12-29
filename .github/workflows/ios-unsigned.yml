@@ -1,0 +1,114 @@
+name: iOS unsigned IPA
+
+# 在 macOS runner 上编译 iOS 工程并产出未签名 IPA（不能上架，需自行用 Apple ID 签名安装）
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/ios-unsigned.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ios/package-lock.json
+
+      - name: Select Xcode (latest stable)
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show toolchain versions
+        run: |
+          node -v
+          npm -v
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Read iOS version
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./ios/package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "iOS web app version: $VERSION"
+
+      - name: Install npm dependencies
+        working-directory: ios
+        run: npm ci
+
+      - name: Build web assets
+        working-directory: ios
+        run: npm run build
+
+      - name: Sync Capacitor iOS project
+        working-directory: ios
+        run: npx cap sync ios
+
+      - name: Build iOS app (unsigned)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee build/xcodebuild.log | tail -60
+
+      - name: Package unsigned IPA
+        working-directory: ios
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.meta.outputs.version }}"
+          APP_PATH=$(find build/DerivedData/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          if [ -z "$APP_PATH" ]; then
+            echo "::error::未找到编译产物 .app，请查看 xcodebuild.log"
+            tail -80 build/xcodebuild.log
+            exit 1
+          fi
+          echo "App bundle: $APP_PATH"
+          rm -rf build/ipa && mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          (cd build/ipa && zip -qry "../campus-assistant-ios-v${VERSION}-unsigned.ipa" Payload)
+          IPA="build/campus-assistant-ios-v${VERSION}-unsigned.ipa"
+          ls -lh "$IPA"
+          (cd build && shasum -a 256 "campus-assistant-ios-v${VERSION}-unsigned.ipa" | tee SHA256SUMS-ios.txt)
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-unsigned-ipa-v${{ steps.meta.outputs.version }}
+          path: |
+            ios/build/campus-assistant-ios-*-unsigned.ipa
+            ios/build/SHA256SUMS-ios.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-log
+          path: ios/build/xcodebuild.log
+          if-no-files-found: ignore
+          retention-days: 7

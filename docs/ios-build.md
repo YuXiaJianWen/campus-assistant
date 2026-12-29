@@ -88,3 +88,18 @@ npx cap open ios       # 用 Xcode 打开 ios/ios/App/App.xcodeproj
 - **Android**：GitHub Release 内提供 APK，应用内可下载并调用系统安装器（沿用原逻辑）。
 - **iOS**：应用内只检查 GitHub Release 版本并展示更新说明、跳转下载页；实际安装需通过 Xcode、TestFlight 或 App Store 重新分发（或由你自己维护的 IPA + 企业签名）。
 - **在线公告**：与 Android 共用同一份签名公告文件与 RSA 公钥（`src/data/announce.ts`），iOS 端同样会验签，签名无效的公告不会显示。
+
+## 七、GitHub Actions 自动产出未签名 IPA（无需 Mac）
+
+工作流 [`.github/workflows/ios-unsigned.yml`](../.github/workflows/ios-unsigned.yml) 会在 GitHub 托管的 macOS runner 上自动编译 iOS 工程：
+
+- **触发方式**
+  - 推送到 `main` 且改动了 `ios/**` 或工作流文件时自动运行；
+  - 或在 GitHub 仓库 **Actions → iOS unsigned IPA → Run workflow** 手动触发。
+- **流程**：`npm ci` → `npm run build`（tsc + Vite）→ `npx cap sync ios` → `xcodebuild`（Release，`CODE_SIGNING_ALLOWED=NO` 不签名）→ 打包 `Payload/*.app` 为 `.ipa`。
+- **产物**：运行成功后在该次运行页面底部 **Artifacts** 下载 `ios-unsigned-ipa-v<版本>.ipa`（保留 30 天），内含 `campus-assistant-ios-v<版本>-unsigned.ipa` 与 `SHA256SUMS-ios.txt`。
+- **用途**：这是**未签名**安装包，不能直接双击安装。需要用自己的 Apple ID 通过 Sideloadly、AltStore、爱思助手等工具自签后安装到 iPhone（免费 Apple ID 签名的应用 7 天后需要重新签名；付费开发者账号签名有效期 1 年）。
+- **注意**：
+  - 自签前如需修改 Bundle ID，可在 Xcode 中改 `com.campus.assistant` 为自己的唯一前缀；
+  - 蓝牙、相机扫码等原生能力需在真机上测试（模拟器没有蓝牙与相机）；
+  - 编译失败时，运行页面底部会有 `ios-build-log` 工件，里面是完整的 `xcodebuild.log`。
