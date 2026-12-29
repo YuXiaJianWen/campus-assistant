@@ -35,8 +35,8 @@ object LegalInfo {
     const val DEVELOPER = "湖师大文理助手开发团队"
     const val LEGAL_VERSION = "1.0"        // 协议有重大变更时改为 "1.1" 等，App 会重新弹窗
     const val EFFECTIVE_DATE = "2026-12-29"
-    const val CONTACT_EMAIL = "【请填写联系邮箱】"          // ← 替换为真实邮箱
-    const val FEEDBACK_CHANNEL = "【请填写 QQ 群或其他反馈渠道】" // ← 替换为真实反馈渠道
+    const val CONTACT_EMAIL = "2070171673@qq.com"          // ← 替换为真实邮箱
+    const val FEEDBACK_CHANNEL = "2070171673@qq.com（邮箱）" // ← 替换为真实反馈渠道
 }
 ```
 

@@ -3,7 +3,6 @@ package com.campus.assistant.ui.legal
 /**
  * 协议与隐私政策的可配置信息。
  *
- * 发布前请把 [CONTACT_EMAIL]、[FEEDBACK_CHANNEL] 替换为真实联系方式；
  * 协议内容有重大变更时修改 [LEGAL_VERSION]，App 会在下次打开时重新弹出同意页。
  */
 object LegalInfo {
@@ -11,8 +10,8 @@ object LegalInfo {
     const val DEVELOPER = "湖师大文理助手开发团队"
     const val LEGAL_VERSION = "1.0"
     const val EFFECTIVE_DATE = "2026-12-29"
-    const val CONTACT_EMAIL = "【请填写联系邮箱】"
-    const val FEEDBACK_CHANNEL = "【请填写 QQ 群或其他反馈渠道】"
+    const val CONTACT_EMAIL = "2070171673@qq.com"
+    const val FEEDBACK_CHANNEL = "2070171673@qq.com（邮箱）"
 }
 
 data class LegalParagraph(val text: String, val bold: Boolean = false)
