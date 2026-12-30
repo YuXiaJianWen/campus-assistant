@@ -30,6 +30,38 @@ export function parseSnCode(raw: string | null | undefined): string | null {
   return SN_PATTERN.test(sn) ? sn : null;
 }
 
+/**
+ * iOS 不提供蓝牙 MAC 地址（peripheral.identifier 为每台手机不同的随机 UUID），
+ * 只能尽力从 BLE 广播的厂商/服务数据里提取设备编号（6 字节 MAC → 12 位大写十六进制）。
+ * 厂商数据常见布局：[2 字节公司 ID][6 字节 MAC]，部分设备按小端倒序。
+ * 这是启发式解析，结果需在真机核对；识别不到返回 null（界面引导用户改用扫码）。
+ */
+export function extractMacFromAdvertisement(adv: {
+  manufacturerData?: string | null;
+  serviceData?: string | null;
+}): string | null {
+  const clean = (s?: string | null) => (s ?? '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+  const valid = (mac: string) =>
+    /^[0-9A-F]{12}$/.test(mac) && mac !== '000000000000' && mac !== 'FFFFFFFFFFFF';
+  // 服务数据通常无公司 ID 前缀：直接取前 6 字节，正序/倒序都试
+  const sd = clean(adv?.serviceData);
+  if (sd.length >= 12) {
+    const forward = sd.slice(0, 12);
+    if (valid(forward)) return forward;
+    const rev = (forward.match(/.{2}/g) ?? []).reverse().join('');
+    if (valid(rev)) return rev;
+  }
+  // 厂商数据 = [2 字节公司 ID][6 字节 MAC]：跳过公司 ID 后取 6 字节，正序/倒序都试
+  const mfr = clean(adv?.manufacturerData);
+  if (mfr.length >= 16) {
+    const forward = mfr.slice(4, 16);
+    if (valid(forward)) return forward;
+    const rev = (forward.match(/.{2}/g) ?? []).reverse().join('');
+    if (valid(rev)) return rev;
+  }
+  return null;
+}
+
 // ───────────────────────── 设备分类 ─────────────────────────
 
 const WATER_KEYWORDS = ['饮水', '直饮', '开水', '冷水', '温水', '净水', '净饮'];

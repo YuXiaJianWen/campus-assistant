@@ -306,15 +306,36 @@ export class EduClient {
       };
       if (captcha && captcha.trim()) form.yzm = captcha.trim();
 
+      // 教务登录成功时不直接进 index_initMenu，而是：POST → 302 login_slogin 并轮换出新的 JSESSIONID，
+      // 再用新会话 GET login_slogin → 302 index_initMenu。必须关闭自动重定向、手动跟进，
+      // 否则旧会话把重定向链带回登录页（表现为“失败 0 次/密码错误”）。
       const r = await httpRequest({
         method: 'POST',
         url: `${EDU_BASE}/jwglxt/xtgl/login_slogin.html?time=${Date.now()}`,
         form,
         jar: this.jar,
         timeoutMs: 20000,
+        followRedirects: false,
       });
       this.checkNetwork(r);
+      const location = (r.headers.location ?? r.headers.Location ?? '').trim();
       const finalUrl = r.finalUrl;
+      if (r.status >= 300 && r.status < 400 && location) {
+        // 确认是否真的登录成功：用已轮换的新会话再 GET 一次 Location
+        const target = new URL(location, finalUrl).toString();
+        const verify = await httpRequest({ method: 'GET', url: target, jar: this.jar });
+        const verifyLoc = (verify.headers.location ?? '').trim();
+        if (
+          location.includes('index_initMenu') ||
+          finalUrl.includes('index_initMenu') ||
+          verify.finalUrl.includes('index_initMenu') ||
+          verifyLoc.includes('index_initMenu')
+        ) {
+          this.loggedIn = true;
+          this.csrfToken = null;
+          return { kind: 'success' };
+        }
+      }
       if (finalUrl.includes('index_initMenu') || !finalUrl.includes('login_slogin')) {
         this.loggedIn = true;
         this.csrfToken = null;
