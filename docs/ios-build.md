@@ -211,3 +211,13 @@ Mach-O load commands，确认没有 `LC_LOAD_DYLIB .../SwiftUI.framework` 与 `S
 `__CATEGORY_PROPERTIES_CAPInstanceConfiguration_$_Capacitor`（build 24 共 39 个 `CATEGORY_` 符号）。
 注意：之前 14:27 由 DEBUG 模式编出的 build 23 同样缺 category，不可用；线上三份旧 IPA（含
 build 23 debug 的 3,042,761 字节包）均已替换为 build 24 release 包（2,442,417 字节）。
+
+## 九、0.8.7（build 29）：易校园扫码回调参数修复
+
+用户反馈（0.8.6 build 28）在电费页扫码授权后提示「授权参数不完整，请返回应用刷新二维码后再试」。
+原因是 iOS 原生插件 `CampusNativePlugin.swift` 的 `handleQrConnection` 只读取回调参数 `code`，
+而易校园实际回调携带的参数名是 `ymCode`（安卓端 `ElectricityQrServer.kt` 一直是优先取 `ymCode`，
+缺失时回退 `code`）。修复后 iOS 与安卓一致：先取 `ymCode`（去空白），为空再回退 `code`；
+`authType` 为空时同样回退默认值 `2`。`ios/ios/App/App/` 与 `ios-xtool/Sources/CampusAssistant/`
+两份 Swift 源码均已同步修改。产物：`dist/campus-assistant-ios-v0.8.7-unsigned.ipa`
+（2,498,767 字节，SHA-256 `584defd1b557423397fc7e577e0f8ea3aaaee178e733496656b20581601347df`）。
