@@ -222,17 +222,6 @@ export function QzxyScreen() {
     }
   };
 
-  const doLogout = async () => {
-    await qzxyRepo.logout();
-    setLoggedIn(false);
-    setWallet(null);
-    setWalletAt(null);
-    setFavorites([]);
-    setOrders([]);
-    setResult(null);
-    setConfirm(null);
-  };
-
   const deviceNameOf = (sn: string) => {
     const fav = qzxyRepo.favorites(kind).find((f) => f.snCode === sn);
     const ord = qzxyRepo.activeOrders(kind).find((o) => o.snCode === sn);
@@ -448,6 +437,7 @@ export function QzxyScreen() {
   };
 
   const balance = walletTotal(wallet);
+  const maskedPhone = phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2');
   const favList = favorites;
   const orderList = orders;
 
@@ -465,10 +455,17 @@ export function QzxyScreen() {
     return (
       <div className="tab-page">
         <div className="page-head">
-          <div>
+          <div className="grow">
             <h1>趣智校园</h1>
-            <div className="sub">饮水机使用支付宝「趣智校园」小程序</div>
+            <div className="sub">{loggedIn ? `洗澡 · 饮水 · ${maskedPhone} 已登录` : '洗澡 · 饮水'}</div>
           </div>
+          {loggedIn && (
+            <div className="head-actions">
+              <button className="icon-btn" aria-label="刷新余额" disabled={walletBusy} onClick={() => void loadWallet()}>
+                {walletBusy ? <span className="spinner" /> : '⟳'}
+              </button>
+            </div>
+          )}
         </div>
         <div className="seg" style={{ display: 'flex', marginBottom: 12 }}>
           {(['shower', 'water'] as DeviceKind[]).map((k) => (
@@ -488,7 +485,7 @@ export function QzxyScreen() {
         <div className="page-head">
           <div>
             <h1>趣智校园</h1>
-            <div className="sub">登录后使用洗澡设备</div>
+            <div className="sub">洗澡 · 饮水</div>
           </div>
         </div>
         <div className="seg" style={{ display: 'flex', marginBottom: 12 }}>
@@ -526,14 +523,11 @@ export function QzxyScreen() {
       <div className="page-head">
         <div className="grow">
           <h1>趣智校园</h1>
-          <div className="sub">{phone ? phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') : ''}</div>
+          <div className="sub">洗澡 · 饮水 · {maskedPhone} 已登录</div>
         </div>
         <div className="head-actions">
           <button className="icon-btn" aria-label="刷新余额" disabled={walletBusy} onClick={() => void loadWallet()}>
             {walletBusy ? <span className="spinner" /> : '⟳'}
-          </button>
-          <button className="icon-btn" aria-label="退出登录" onClick={() => void doLogout()}>
-            ⏻
           </button>
         </div>
       </div>

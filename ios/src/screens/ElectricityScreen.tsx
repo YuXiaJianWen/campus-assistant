@@ -284,23 +284,6 @@ export function ElectricityScreen() {
     setQrUrl(null);
   }, [stopQr]);
 
-  const logout = useCallback(async () => {
-    stopQr();
-    await elecRepo.logout();
-    autoRef.current = false;
-    setLoggedIn(false);
-    setRoom(null);
-    setSurplus(null);
-    setReadings([]);
-    setUpdatedAt(null);
-    setErr(null);
-    setLoginErr(null);
-    setQrError(null);
-    setQrActive(false);
-    setQrUrl(null);
-    setTrendMode('day');
-  }, [stopQr]);
-
   // 寝室选择
   const loadOptions = useCallback(
     async (s: Step, areaId?: string, buildingCode?: string, floorCode?: string) => {
@@ -495,7 +478,7 @@ export function ElectricityScreen() {
         <div className="page-head">
           <div>
             <h1>寝室电费</h1>
-            <div className="sub">易校园扫码授权 · 查询余额与变化曲线</div>
+            <div className="sub">易校园 · 查询寝室电费余额</div>
           </div>
         </div>
         <div className="card">
@@ -562,15 +545,14 @@ export function ElectricityScreen() {
       <div className="page-head">
         <div className="grow">
           <h1>寝室电费</h1>
-          <div className="sub">易校园 · 查询与趋势</div>
+          <div className="sub">易校园 · 查询寝室电费余额</div>
         </div>
         <div className="head-actions">
-          <button className="icon-btn" aria-label="刷新电费" disabled={loading} onClick={() => void refresh(true)}>
-            {loading ? <span className="spinner" /> : '⟳'}
-          </button>
-          <button className="icon-btn" aria-label="退出电费登录" onClick={() => void logout()}>
-            ⏻
-          </button>
+          {room && (
+            <button className="icon-btn" aria-label="刷新电费" disabled={loading} onClick={() => void refresh(true)}>
+              {loading ? <span className="spinner" /> : '⟳'}
+            </button>
+          )}
         </div>
       </div>
 
