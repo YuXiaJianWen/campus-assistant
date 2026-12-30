@@ -20,6 +20,12 @@ let package = Package(
             name: "CampusAssistant",
             dependencies: [
                 .product(name: "Capacitor", package: "capacitor-ios")
+            ],
+            // 必须带 -ObjC：Capacitor 的 @objc 扩展（如 CAPInstanceConfiguration.getPluginConfig）
+            // 存放在静态库的 category 里；debug 构建若不整体加载成员会被链接器丢弃，
+            // 运行时触发 unrecognized selector（exportCoreJS 崩溃）。
+            linkerSettings: [
+                .unsafeFlags(["-Xlinker", "-ObjC"])
             ]
         )
     ]
