@@ -7,9 +7,9 @@
 	<key>CFBundleDisplayName</key>
 	<string>湖师大文理助手</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.8.2</string>
+	<string>0.8.6</string>
 	<key>CFBundleVersion</key>
-	<string>24</string>
+	<string>28</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSApplicationQueriesSchemes</key>
