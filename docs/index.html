@@ -971,7 +971,9 @@
     var ipa = ipaAsset(latest), iosBtn = $("iosDlBtn"), iosSums = $("iosSumsBtn");
     if (ipa) {
       iosBtn.href = ipa.browser_download_url;
-      $("iosDlText").textContent = "下载 iOS 未签名 IPA（" + latest.tag_name + " · " + fmtSize(ipa.size) + "）";
+      var iosVer = (String(ipa.name || "").match(/ios-v([0-9][0-9.]*)-unsigned\.ipa/i) || [])[1];
+      $("iosDlText").textContent =
+        "下载 iOS 未签名 IPA（" + (iosVer ? "v" + iosVer : latest.tag_name) + " · " + fmtSize(ipa.size) + "）";
       $("iosMeta").textContent = "适用 iOS 16 及以上 · " + ipa.name + " · 与 Android 版相同的课表、趣智校园、电费与「我的」页面";
       if (sums) iosSums.href = sums.browser_download_url;
     } else if (iosBtn) {
