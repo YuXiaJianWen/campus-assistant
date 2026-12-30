@@ -280,7 +280,9 @@ export class ElectricityClient {
       r = await this.apiCall('queryISIMSRoomSurplus', params, true);
     }
     if (!r.ok) return r;
-    const data = jsonObject(r.data.data);
+    // apiCall 的 r.data.data 是完整响应体（{success, data:{...}}）；余量与余额字段在内层 data 里。
+    const payload = jsonObject(r.data.data);
+    const data = jsonObject(payload ? payload.data : null);
     if (!data) return elecErr('电费接口返回数据为空');
     return parseSurplus(data, room.roomName);
   }
