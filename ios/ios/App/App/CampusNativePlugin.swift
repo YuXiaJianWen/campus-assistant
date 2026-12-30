@@ -5,6 +5,7 @@ import UIKit
 import AVFoundation
 import CoreBluetooth
 import Network
+import SafariServices
 
 /// 供 React 层通过 `registerPlugin('CampusNative')` 调用的原生能力：
 /// 安全存储（Keychain）、原生 HTTP（不受 CORS 限制）、扫码、蓝牙搜索、易校园本机回调服务、
@@ -39,6 +40,38 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
     private var qrListener: NWListener?
     private var qrCall: CAPPluginCall?
     private var qrToken: String = ""
+    private var qrBgTask: UIBackgroundTaskIdentifier = .invalid
+
+    public override func load() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(onAppDidEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(onAppWillEnterForeground),
+            name: UIApplication.willEnterForegroundNotification, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func onAppDidEnterBackground() {
+        // 用户切到易校园 App 扫码授权期间，申请一小段后台时间让本机回调服务保持存活。
+        guard qrCall != nil, qrBgTask == .invalid else { return }
+        qrBgTask = UIApplication.shared.beginBackgroundTask(withName: "qzxy-qr-callback") { [weak self] in
+            self?.endQrBackgroundTask()
+        }
+    }
+
+    @objc private func onAppWillEnterForeground() {
+        endQrBackgroundTask()
+    }
+
+    private func endQrBackgroundTask() {
+        guard qrBgTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(qrBgTask)
+        qrBgTask = .invalid
+    }
 
     // MARK: - Keychain
 
@@ -119,9 +152,12 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
         let timeout = max(1.0, Double(timeoutMs) / 1000.0)
 
         let config = URLSessionConfiguration.ephemeral
-        config.httpCookieStorage = nil
+        let cookieStorage = HTTPCookieStorage()
+        config.httpCookieStorage = cookieStorage
+        // 发请求时不自动注入存储里的 Cookie（由 JS 手工 Cookie 罐控制，保证账号隔离），
+        // 但仍把响应的 Set-Cookie 写入 cookieStorage，以便可靠抓取 JSESSIONID。
         config.httpShouldSetCookies = false
-        config.httpCookieAcceptPolicy = .never
+        config.httpCookieAcceptPolicy = .always
         config.requestCachePolicy = .reloadIgnoringLocalCacheData
         config.urlCache = nil
         config.timeoutIntervalForRequest = timeout
@@ -177,8 +213,18 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
                 headersOut[key] = val
                 rawHeaders["\(k)"] = val
             }
-            let cookies = HTTPCookie.cookies(withResponseHeaderFields: rawHeaders, for: http.url ?? url)
-            let setCookies = cookies.map { "\($0.name)=\($0.value)" }
+            // 抓 Cookie 双通道：
+            // ① 从本轮会话私有 cookieStorage 兜底（URLSession 在部分 iOS 版本会把 Set-Cookie
+            //    从 allHeaderFields 剥离，但会写入 cookieStorage，故优先用它保证 JSESSIONID 不丢）；
+            // ② 再从 allHeaderFields 解析补充。
+            var setCookieMap: [String: String] = [:]
+            if let u = http.url, let stored = cookieStorage.cookies(for: u) {
+                for c in stored { setCookieMap[c.name] = c.value }
+            }
+            for c in HTTPCookie.cookies(withResponseHeaderFields: rawHeaders, for: http.url ?? url) {
+                setCookieMap[c.name] = c.value
+            }
+            let setCookies = setCookieMap.map { "\($0.key)=\($0.value)" }
             call.resolve([
                 "status": http.statusCode,
                 "finalUrl": http.url?.absoluteString ?? url.absoluteString,
@@ -319,7 +365,7 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - 易校园扫码登录（本机回调）
 
     @objc func qrLogin(_ call: CAPPluginCall) {
-        guard let authorize = call.getString("authorizeUrl"), let authURL = URL(string: authorize),
+        guard call.getString("authorizeUrl") != nil,
               let token = call.getString("token"), !token.isEmpty,
               let port = call.getInt("port"), port > 0, port <= 65535,
               let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else {
@@ -343,9 +389,9 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
             listener.stateUpdateHandler = { [weak self] state in
                 switch state {
                 case .ready:
-                    DispatchQueue.main.async {
-                        UIApplication.shared.open(authURL, options: [:], completionHandler: nil)
-                    }
+                    // 二维码由 React 层绘制，用户用易校园 App 扫码打开授权页；
+                    // 这里只保持本机回调服务监听，等待易校园授权后跳回 127.0.0.1。
+                    NSLog("CampusNative qrLogin listener ready on port \(port)")
                 case .failed(let error):
                     self?.failQr("本机回调服务启动失败：\(error.localizedDescription)")
                 default:
@@ -427,6 +473,7 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
         qrListener?.newConnectionHandler = nil
         qrListener?.cancel()
         qrListener = nil
+        endQrBackgroundTask()
     }
 
     @objc func cancelQrLogin(_ call: CAPPluginCall) {
@@ -525,10 +572,20 @@ final class BleScannerDelegate: NSObject, CBCentralManagerDelegate {
             name = local
         }
         if name.isEmpty { return }
+        var manufacturerHex = ""
+        if let mfr = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data {
+            manufacturerHex = mfr.map { String(format: "%02X", $0) }.joined()
+        }
+        var serviceDataHex = ""
+        if let sdMap = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data], let first = sdMap.first {
+            serviceDataHex = first.value.map { String(format: "%02X", $0) }.joined()
+        }
         onDevice([
             "id": peripheral.identifier.uuidString,
             "name": name,
-            "rssi": RSSI.intValue
+            "rssi": RSSI.intValue,
+            "manufacturerData": manufacturerHex,
+            "serviceData": serviceDataHex
         ])
     }
 }
