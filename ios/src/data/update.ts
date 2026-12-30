@@ -55,11 +55,11 @@ export function parseTagFromReleaseUrl(url: string, owner = GITHUB_OWNER, repo =
   }
 }
 
-const withTimeout = async (url: string, ms: number): Promise<Response> => {
+const withTimeout = async (url: string, ms: number, accept = 'application/json'): Promise<Response> => {
   const ctrl = new AbortController()
   const timer = setTimeout(() => ctrl.abort(), ms)
   try {
-    return await fetch(url, { signal: ctrl.signal, headers: { Accept: 'application/json' }, cache: 'no-store' })
+    return await fetch(url, { signal: ctrl.signal, headers: { Accept: accept }, cache: 'no-store' })
   } finally {
     clearTimeout(timer)
   }
@@ -70,6 +70,30 @@ export type UpdateCheckResult =
   | { kind: 'latest' }
   | { kind: 'failed'; message: string }
 
+/**
+ * 从 Release 资产名里解析 iOS 安装包版本号：
+ * `campus-assistant-ios-v0.8.8-unsigned.ipa` → `0.8.8`；同一段文本里出现多个时取最高版本。
+ * Release 的 tag 跟随 Android 版号（如 v0.8.2），因此 iOS 不能直接拿 tag 比较。
+ */
+export function parseIosVersionFromAssets(text: string): string | null {
+  const re = /campus-assistant-ios-v(\d+(?:\.\d+)*)-unsigned\.ipa/gi
+  let best: string | null = null
+  let m: RegExpExecArray | null
+  while ((m = re.exec(text)) !== null) {
+    const v = m[1]
+    if (!best || compareVersions(v, best) > 0) best = v
+  }
+  return best
+}
+
+interface ApiRelease {
+  tag_name?: string
+  body?: string
+  html_url?: string
+  draft?: boolean
+  assets?: { name?: string }[]
+}
+
 export async function checkForUpdate(
   currentVersion: string,
   owner: string = GITHUB_OWNER,
@@ -77,6 +101,7 @@ export async function checkForUpdate(
 ): Promise<UpdateCheckResult> {
   const htmlBase = `https://github.com/${owner}/${repo}`
   let tag: string | null = null
+  let apiData: ApiRelease | null = null
   try {
     const resp = await withTimeout(`${htmlBase}/releases/latest`, 12000)
     tag = parseTagFromReleaseUrl(resp.url || '', owner, repo)
@@ -89,26 +114,46 @@ export async function checkForUpdate(
     try {
       const resp = await withTimeout(`https://api.github.com/repos/${owner}/${repo}/releases/latest`, 12000)
       if (!resp.ok) return { kind: 'failed', message: `检查更新失败（HTTP ${resp.status}）` }
-      const data = (await resp.json()) as { tag_name?: string; draft?: boolean }
-      if (data.draft || !data.tag_name) return { kind: 'latest' }
-      tag = data.tag_name
+      apiData = (await resp.json()) as ApiRelease
+      if (apiData.draft || !apiData.tag_name) return { kind: 'latest' }
+      tag = apiData.tag_name
     } catch {
       return { kind: 'failed', message: '网络异常，暂时无法检查更新' }
     }
   }
 
-  const versionName = normalizeVersion(tag)
+  // iOS 版号来自 Release 资产里的 ipa 文件名；优先用已取到的 API 数据，否则读 Release 资产页（不需要 API 配额）。
+  let versionName: string | null = null
+  if (apiData?.assets?.length) {
+    versionName = parseIosVersionFromAssets(apiData.assets.map((a) => a?.name ?? '').join('\n'))
+  }
+  if (!versionName) {
+    try {
+      const resp = await withTimeout(`${htmlBase}/releases/expanded_assets/${encodeURIComponent(tag)}`, 12000, 'text/html')
+      if (resp.ok) versionName = parseIosVersionFromAssets(await resp.text())
+    } catch {
+      /* 资产页获取失败按“无 iOS 包”处理 */
+    }
+  }
+  // 当前 Release 没有附带 iOS 安装包（例如只有安卓更新）：不提示更新。
+  if (!versionName) return { kind: 'latest' }
+
   let notes = ''
   let htmlUrl = `${htmlBase}/releases/tag/${encodeURIComponent(tag)}`
-  try {
-    const resp = await withTimeout(`https://api.github.com/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`, 12000)
-    if (resp.ok) {
-      const data = (await resp.json()) as { body?: string; html_url?: string; draft?: boolean }
-      notes = (data.body ?? '').trim()
-      if (data.html_url) htmlUrl = data.html_url
+  if (apiData) {
+    notes = (apiData.body ?? '').trim()
+    if (apiData.html_url) htmlUrl = apiData.html_url
+  } else {
+    try {
+      const resp = await withTimeout(`https://api.github.com/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`, 12000)
+      if (resp.ok) {
+        const data = (await resp.json()) as ApiRelease
+        notes = (data.body ?? '').trim()
+        if (data.html_url) htmlUrl = data.html_url
+      }
+    } catch {
+      /* 更新说明获取失败不影响版本比较 */
     }
-  } catch {
-    /* 更新说明获取失败不影响版本比较 */
   }
 
   if (!isNewerVersion(versionName, currentVersion)) return { kind: 'latest' }
