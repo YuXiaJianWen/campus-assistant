@@ -62,7 +62,7 @@ npx cap open ios       # 用 Xcode 打开 ios/ios/App/App.xcodeproj
 3. 顶部运行目标选择一台 **真机 iPhone**（模拟器没有蓝牙，也没有相机扫码，只能看界面）。
 4. 点 **Run（▶）**。首次运行需在手机上信任开发者证书：**设置 → 通用 → VPN 与设备管理 → 信任**。
 
-工程内的版本号（`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`）与 Android 版同步，当前为 `0.8.2 (22)`。发布正式版前请修改为自己的版本号。
+工程内的版本号（`MARKETING_VERSION` / `CURRENT_PROJECT_VERSION`）与 Android 版同步，当前为 `0.8.2 (23)`。发布正式版前请修改为自己的版本号。
 
 ## 四、权限说明（Info.plist 已配置）
 
@@ -161,9 +161,9 @@ cd /home/admin/work/ios-xtool && xtool dev build --ipa
 
 首次需要构建约 1 分钟；成功后 `xtool` 生成 `Payload/CampusAssistant.app`（arm64 Mach-O，含 `public/` 网页资源与 Capacitor 资源包）。本机实测产物：
 
-- 文件：`campus-assistant-ios-v0.8.2-unsigned.ipa`，大小 3,078,889 字节
-- SHA-256：`996d5352e1dae83144db35411af12afe782ccc79d430339c875b2b93ddd15c71`
-- Info.plist：`CFBundleIdentifier=com.campus.assistant`，`CFBundleShortVersionString=0.8.2`，`CFBundleVersion=22`，`MinimumOSVersion=16.0`，显示名「湖师大文理助手」
+- 文件：`campus-assistant-ios-v0.8.2-unsigned.ipa`，大小 3,042,761 字节
+- SHA-256：`ff5e5a2aa4956f145344c792e43b6d7f5aba7d60401e23aad218813f4c29a801`
+- Info.plist：`CFBundleIdentifier=com.campus.assistant`，`CFBundleShortVersionString=0.8.2`，`CFBundleVersion=23`，`MinimumOSVersion=16.0`，显示名「湖师大文理助手」
 - 无 `_CodeSignature`（未签名），需要用 Sideloadly / AltStore / TrollStore 自签后安装
 
 ### 修改版本号时
@@ -171,3 +171,19 @@ cd /home/admin/work/ios-xtool && xtool dev build --ipa
 1. 改 `ios-xtool/Info.plist` 里的 `CFBundleShortVersionString` / `CFBundleVersion`（与 `ios/ios/App/App/Info.plist` 一致）；
 2. 改 `ios-xtool/Sources/CampusAssistant/` 下的 Swift 插件（与 `ios/ios/App/App` 保持同步）；
 3. 在 `ios/` 执行 `npm run build` 重新生成 `public/`，再重复上面的复制与 `xtool dev build --ipa`。
+
+### 附：首次启动闪退的原因与修复（0.8.2 build 23）
+
+用 SwiftUI 的 `@main struct App` 作为入口时，编译出来的二进制会把
+`SwiftUICore.framework`（iOS 18 才引入）作为**强依赖**写进 `LC_LOAD_DYLIB`，在 iOS 16/17
+的设备上启动即被 dyld 拒绝（表现为点图标闪退）。
+`ios-xtool/Sources/CampusAssistant/` 与 `ios/ios/App/App/` 已改为纯 UIKit 生命周期：
+
+- `AppDelegate.swift`：`@main class AppDelegate: UIResponder, UIApplicationDelegate`，`configurationForConnecting` 指向 `SceneDelegate`；
+- `SceneDelegate.swift`：创建 `UIWindow` 并把根控制器设为 `CampusBridgeViewController`，同时把 URL / Universal Link 转给 Capacitor 的 `SceneDelegateProxy`；
+- `CapacitorView.swift`：只保留 `CampusBridgeViewController`（注册 `CampusNativePlugin`）；
+- `App.swift`：留空（不再 import SwiftUI）。
+
+验证方式（在 Windows 上即可）：解包 IPA 读 `Payload/CampusAssistant.app/CampusAssistant` 的
+Mach-O load commands，确认没有 `LC_LOAD_DYLIB .../SwiftUI.framework` 与 `SwiftUICore.framework`。
+构建后产物：0.8.2 (23)，3,042,761 字节，SHA-256 `ff5e5a2aa4956f145344c792e43b6d7f5aba7d60401e23aad218813f4c29a801`。
