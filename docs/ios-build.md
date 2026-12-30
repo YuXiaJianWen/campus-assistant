@@ -243,3 +243,29 @@ build 23 debug 的 3,042,761 字节包）均已替换为 build 24 release 包（
 产物：`dist/campus-assistant-ios-v0.8.8-unsigned.ipa`（2,504,659 字节，
 SHA-256 `255a0662b5847291ad7f91b1c1bebd1bf74466221851d03f672706156014632d`）。
 Android 端代码未改动。
+
+## 十一、0.8.9（build 31）：全量审计修复（手动检查更新无反馈、iOS 版号识别、界面回归安卓一致）
+
+用户要求整体检查一遍并把其他问题一起修掉。对照 Android 端与 iOS 端逐页核查后，修了三类问题：
+
+1. **手动点「检查更新」没反应**（`ios/src/app/App.tsx`）：`runUpdateCheck` 只在 `silent`（自动检查）时
+   `setUpdateDialog(true)`，手动点击时即使发现新版本也只更新状态、不弹对话框。现改为与安卓一致：
+   发现新版本一律弹出更新说明。
+2. **iOS 永远提示「已是最新版本」**（`ios/src/data/update.ts`）：Release 的 tag 跟随安卓版号（如
+   `v0.8.2`），原逻辑拿 tag 与 iOS 版本（0.8.x）比较，必然不大于当前版本。现新增
+   `parseIosVersionFromAssets()`：从 Release 资产名 `campus-assistant-ios-v<版本>-unsigned.ipa`
+   解析 iOS 版号（多个取最高），优先取 Release 资产页 `releases/expanded_assets/<tag>`（不占 API 配额），
+   没有 iOS 安装包就按无更新处理；更新说明仍取 GitHub API（失败不影响版本判断）。
+   新增单元测试 `ios/src/data/update.test.ts`（vitest，5 条）。
+3. **两处与安卓布局不一致**：
+   - 趣智校园页头：安卓为「洗澡 · 饮水」/「洗澡 · 饮水 · 138****1234 已登录」，只保留刷新按钮；
+     退出登录只在「我的 → 退出全部登录并清除本机数据」。iOS 原有多余的退出按钮和不同副标题，已对齐
+     （饮水 tab 已登录时同样显示刷新按钮）。
+   - 寝室电费页头：安卓副标题为「易校园 · 查询寝室电费余额」，且仅在已绑定寝室时显示刷新按钮；
+     iOS 原副标题不同、多了退出按钮，已对齐。Android 代码未改动。
+
+校验：`npx tsc --noEmit`、`npm run build`、`node scripts/web-smoke.mjs dist`（四个 Tab 无控制台错误）、
+`npx vitest run`（5/5 通过）。构建（WSL）：`bash analysis/ios-setup/step18-release-089.sh`。
+产物：`dist/campus-assistant-ios-v0.8.9-unsigned.ipa`（2,504,912 字节，
+SHA-256 `896649cab1b2643df30677d71785a8c5dd7aaccd6e9df3c19412938a8af0403e`），
+Info.plist 为 0.8.9 / 31，内嵌网页产物含 0.8.9 与新更新逻辑。
