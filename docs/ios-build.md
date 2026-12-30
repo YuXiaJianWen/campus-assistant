@@ -221,3 +221,25 @@ build 23 debug 的 3,042,761 字节包）均已替换为 build 24 release 包（
 `authType` 为空时同样回退默认值 `2`。`ios/ios/App/App/` 与 `ios-xtool/Sources/CampusAssistant/`
 两份 Swift 源码均已同步修改。产物：`dist/campus-assistant-ios-v0.8.7-unsigned.ipa`
 （2,498,767 字节，SHA-256 `584defd1b557423397fc7e577e0f8ea3aaaee178e733496656b20581601347df`）。
+
+## 十、0.8.8（build 30）：电费寝室查询修复 + 授权二维码不再弹出浏览器
+
+用户反馈两个问题：① 选择寝室后点「确认并查询」提示「电费接口响应缺少 surplus/amount 字段」；
+② 生成易校园授权二维码时应用内弹出浏览器，显示 `auth.xiaofubao.com`「容器不存在」。
+
+1. 电费解包修复：`ios/src/data/electricity.ts` 的 `querySurplus` 原先取 `r.data.data`（整个响应
+   信封）传给 `parseSurplus`，而 `apiCall` 返回的 `r.data.data` 就是完整响应体
+   `{ success, data: { surplus, amount, ... } }`，所以永远找不到 `surplus`/`amount`。
+   安卓端 `ElectricityParsing.kt` 逻辑一直正确，本次只改 iOS 的 TS 实现：
+   `payload = jsonObject(r.data.data)`，`data = jsonObject(payload.data)` 再解析。
+2. 二维码弹浏览器修复：`ios-xtool/Sources/CampusAssistant/CampusNativePlugin.swift` 与
+   `ios/ios/App/App/CampusNativePlugin.swift` 同步为同一份「后台任务保活」实现——
+   `qrLogin` 只启动 `127.0.0.1` 回调监听，不再用 `SFSafariViewController` 打开授权页
+   （易校园授权页只在易校园 App 容器内有效，浏览器里必然显示「容器不存在」）；
+   切到后台时申请 `beginBackgroundTask` 让监听短暂存活，回到前台结束。
+   二维码由 React 层绘制，用易校园 App 扫码（同一台手机可先截图再从相册识别）。
+
+构建命令（WSL）：`bash analysis/ios-setup/step15-release.sh`（经 `npx cap copy ios` 同步网页产物后）。
+产物：`dist/campus-assistant-ios-v0.8.8-unsigned.ipa`（2,504,659 字节，
+SHA-256 `255a0662b5847291ad7f91b1c1bebd1bf74466221851d03f672706156014632d`）。
+Android 端代码未改动。
