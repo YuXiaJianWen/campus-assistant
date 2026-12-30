@@ -422,7 +422,10 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
             let lastSegment = path.components(separatedBy: "/").last ?? ""
             let stateValue = items.first(where: { $0.name == "state" })?.value ?? ""
             let tokenOK = (lastSegment == self.qrToken) || (stateValue == self.qrToken)
-            let code = items.first(where: { $0.name == "code" })?.value ?? ""
+            // 易校园回调携带 ymCode（与安卓端一致：优先 ymCode，缺失时回退 code）
+            let ymCode = (items.first(where: { $0.name == "ymCode" })?.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let plainCode = (items.first(where: { $0.name == "code" })?.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let code = ymCode.isEmpty ? plainCode : ymCode
 
             if !tokenOK {
                 let resp = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
@@ -441,7 +444,8 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
             connection.send(content: resp.data(using: .utf8), completion: .contentProcessed { _ in connection.cancel() })
 
             if ok, self.qrCall != nil {
-                let authType = items.first(where: { $0.name == "authType" })?.value ?? "2"
+                let authTypeRaw = items.first(where: { $0.name == "authType" })?.value ?? ""
+                let authType = authTypeRaw.isEmpty ? "2" : authTypeRaw
                 let platform = items.first(where: { $0.name == "platform" })?.value ?? ""
                 let schoolCode = items.first(where: { $0.name == "schoolCode" })?.value ?? ""
                 self.finishQr(code: code, authType: authType, platform: platform, schoolCode: schoolCode)
