@@ -31,6 +31,8 @@ export interface BleDevice {
   id: string;
   name: string;
   rssi: number;
+  manufacturerData?: string;
+  serviceData?: string;
 }
 
 export interface QrLoginParams {
