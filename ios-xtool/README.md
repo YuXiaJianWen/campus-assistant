@@ -7,7 +7,7 @@
 | 文件 | 说明 |
 | --- | --- |
 | `Sources/CampusAssistant/*.swift` | 与 `ios/ios/App/App/*.swift` 一一对应（`App.swift`、`AppDelegate.swift`、`SceneDelegate.swift`、`CapacitorView.swift`、`CampusNativePlugin.swift`），改一边要同步另一边 |
-| `Info.plist` | 与 `ios/ios/App/App/Info.plist` 相同内容，版本号写死为 0.8.2 / 22（xtool 不解析 `$(MARKETING_VERSION)`） |
+| `Info.plist` | 与 `ios/ios/App/App/Info.plist` 相同内容，版本号写死为 0.8.2 / 23（xtool 不解析 `$(MARKETING_VERSION)`） |
 | `icon.png` | 来自 `ios/ios/App/App/AppIcon-512@2x.png` |
 | `xtool.yml` | bundleID `com.campus.assistant`，产品名 `CampusAssistant`，资源指向 `../ios/ios/App/App/public` 与 `../ios/ios/App/App/capacitor.config.json` |
 | `Package.swift` | 依赖本地 `../ios/node_modules/@capacitor/ios`（需先在 `ios/` 里 `npm install`） |
@@ -32,7 +32,7 @@ cd /home/admin/work/ios-xtool && xtool dev build --ipa
 
 ## 已验证的产物（v0.8.2）
 
-- 文件：`campus-assistant-ios-v0.8.2-unsigned.ipa`（3,078,889 字节）
+- 文件：`campus-assistant-ios-v0.8.2-unsigned.ipa`（3,042,761 字节）
 - SHA-256：`996d5352e1dae83144db35411af12afe782ccc79d430339c875b2b93ddd15c71`
-- Bundle：`com.campus.assistant` · 版本 0.8.2 (22) · 最低 iOS 16.0 · 显示名「湖师大文理助手」
+- Bundle：`com.campus.assistant` · 版本 0.8.2 (23) · 最低 iOS 16.0 · 显示名「湖师大文理助手」
 - 无 `_CodeSignature`，需用 Sideloadly / AltStore（自备 Apple ID）或 TrollStore 安装
