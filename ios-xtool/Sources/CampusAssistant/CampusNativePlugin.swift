@@ -40,7 +40,38 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
     private var qrListener: NWListener?
     private var qrCall: CAPPluginCall?
     private var qrToken: String = ""
-    private var qrSafariVC: SFSafariViewController?
+    private var qrBgTask: UIBackgroundTaskIdentifier = .invalid
+
+    public override func load() {
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(onAppDidEnterBackground),
+            name: UIApplication.didEnterBackgroundNotification, object: nil)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(onAppWillEnterForeground),
+            name: UIApplication.willEnterForegroundNotification, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func onAppDidEnterBackground() {
+        // 用户切到易校园 App 扫码授权期间，申请一小段后台时间让本机回调服务保持存活。
+        guard qrCall != nil, qrBgTask == .invalid else { return }
+        qrBgTask = UIApplication.shared.beginBackgroundTask(withName: "qzxy-qr-callback") { [weak self] in
+            self?.endQrBackgroundTask()
+        }
+    }
+
+    @objc private func onAppWillEnterForeground() {
+        endQrBackgroundTask()
+    }
+
+    private func endQrBackgroundTask() {
+        guard qrBgTask != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(qrBgTask)
+        qrBgTask = .invalid
+    }
 
     // MARK: - Keychain
 
@@ -334,7 +365,7 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
     // MARK: - 易校园扫码登录（本机回调）
 
     @objc func qrLogin(_ call: CAPPluginCall) {
-        guard let authorize = call.getString("authorizeUrl"), let authURL = URL(string: authorize),
+        guard call.getString("authorizeUrl") != nil,
               let token = call.getString("token"), !token.isEmpty,
               let port = call.getInt("port"), port > 0, port <= 65535,
               let nwPort = NWEndpoint.Port(rawValue: UInt16(port)) else {
@@ -358,14 +389,9 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
             listener.stateUpdateHandler = { [weak self] state in
                 switch state {
                 case .ready:
-                    // 用应用内 SFSafariViewController 呈现授权页：应用保持前台，
-                    // 本机 NWListener 回调服务不会被系统挂起，避免“易校园登录不了”。
-                    DispatchQueue.main.async { [weak self] in
-                        guard let self = self else { return }
-                        let vc = SFSafariViewController(url: authURL)
-                        self.qrSafariVC = vc
-                        self.topViewController()?.present(vc, animated: true)
-                    }
+                    // 二维码由 React 层绘制，用户用易校园 App 扫码打开授权页；
+                    // 这里只保持本机回调服务监听，等待易校园授权后跳回 127.0.0.1。
+                    NSLog("CampusNative qrLogin listener ready on port \(port)")
                 case .failed(let error):
                     self?.failQr("本机回调服务启动失败：\(error.localizedDescription)")
                 default:
@@ -451,10 +477,7 @@ public class CampusNativePlugin: CAPPlugin, CAPBridgedPlugin {
         qrListener?.newConnectionHandler = nil
         qrListener?.cancel()
         qrListener = nil
-        if let safari = qrSafariVC {
-            qrSafariVC = nil
-            safari.dismiss(animated: true)
-        }
+        endQrBackgroundTask()
     }
 
     @objc func cancelQrLogin(_ call: CAPPluginCall) {
