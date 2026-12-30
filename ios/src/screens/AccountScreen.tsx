@@ -37,11 +37,47 @@ interface ElecSummary {
 
 const REPO_URL = 'https://github.com/YuXiaJianWen/campus-assistant';
 
+/** 与安卓 defaultTerm 一致：8-12 月属本学年第 1 学期，1 月属上一学年第 1 学期，2-7 月属上一学年第 2 学期。 */
 function latestTerm(entryYear?: number): Term {
-  const nowYear = new Date().getFullYear();
-  const y = nowYear + 1;
   void entryYear;
-  return { xnm: String(y), xqm: '3', label: termLabel(String(y), '3') };
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth() + 1;
+  if (m >= 8) return { xnm: String(y), xqm: '3', label: termLabel(String(y), '3') };
+  if (m === 1) return { xnm: String(y - 1), xqm: '3', label: termLabel(String(y - 1), '3') };
+  return { xnm: String(y - 1), xqm: '12', label: termLabel(String(y - 1), '12') };
+}
+
+function AccountCard(props: {
+  icon: 'school' | 'drop' | 'bolt';
+  tint: string;
+  title: string;
+  primary: string;
+  secondary: string;
+}) {
+  const { icon, tint } = props;
+  const path =
+    icon === 'school'
+      ? 'M12 3 2 8l10 5 8-4v6h2V8L12 3zM6 13.5V17c0 1.7 2.7 4 6 4s6-2.3 6-4v-3.5l-6 3-6-3z'
+      : icon === 'drop'
+        ? 'M12 2.5c3.3 4.3 6.5 7.2 6.5 11a6.5 6.5 0 1 1-13 0c0-3.8 3.2-6.7 6.5-11z'
+        : 'M13.5 2 4 14h6.2l-1 8L19 10h-6.2l.7-8z';
+  return (
+    <div className="card acct-card">
+      <div className="acct-icon" style={{ background: `${tint}29`, color: tint }}>
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+          <path d={path} fill="currentColor" />
+        </svg>
+      </div>
+      <div className="grow" style={{ minWidth: 0 }}>
+        <div className="acct-title" style={{ color: tint }}>
+          {props.title}
+        </div>
+        <div className="acct-primary">{props.primary}</div>
+        <div className="acct-secondary">{props.secondary}</div>
+      </div>
+    </div>
+  );
 }
 
 function PickupCard() {
@@ -155,50 +191,46 @@ export function AccountScreen({
       <div className="page-head">
         <div>
           <h1>我的</h1>
-          <div className="sub">
-            教务、趣智校园、易校园账号分开管理，凭据仅保存在本机
-          </div>
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-title">
-          <span>教务账号</span>
-          <span className="muted">{edu.loggedIn ? edu.username : '未登录'}</span>
-        </div>
-        <div className="muted">
-          {edu.loggedIn
-            ? `当前学期：${edu.term} · 课程 ${edu.count} 门` +
-              (edu.syncedAt ? ` · 最近同步 ${fmtDateTime(edu.syncedAt)}` : '')
-            : '登录后可同步课表并在离线时查看缓存'}
-        </div>
-      </div>
+      <AccountCard
+        icon="school"
+        tint="#0A84FF"
+        title="教务账号"
+        primary={edu.loggedIn ? edu.username : '未登录'}
+        secondary={
+          edu.loggedIn
+            ? `当前学期：${edu.term} · 课程 ${edu.count} 门` + (edu.syncedAt ? ` · 最近同步 ${fmtDateTime(edu.syncedAt)}` : '')
+            : '登录后可同步课表并在离线时查看缓存'
+        }
+      />
 
-      <div className="card">
-        <div className="card-title">
-          <span>趣智校园账号（洗澡）</span>
-          <span className="muted">{qz.loggedIn ? '已登录' : '未登录'}</span>
-        </div>
-        <div className="muted">
-          {qz.loggedIn
-            ? `${qz.phone} · 常用设备 ${qz.favorites} 个 · 进行中订单 ${qz.orders} 个`
-            : '在“趣智校园”页登录后即可使用；饮水机请在“饮水”页打开支付宝「趣智校园」小程序'}
-        </div>
-      </div>
+      <AccountCard
+        icon="drop"
+        tint="#34C759"
+        title="趣智校园账号（洗澡）"
+        primary={qz.loggedIn ? `已登录 · ${qz.phone}` : '未登录'}
+        secondary={
+          qz.loggedIn
+            ? `常用设备 ${qz.favorites} 个 · 进行中订单 ${qz.orders} 个`
+            : '在“趣智校园”页登录后即可使用；饮水机请在“饮水”页走支付宝小程序'
+        }
+      />
 
-      <div className="card">
-        <div className="card-title">
-          <span>易校园账号（寝室电费）</span>
-          <span className="muted">{elec.loggedIn ? '已登录' : '未登录'}</span>
-        </div>
-        <div className="muted">
-          {elec.loggedIn
+      <AccountCard
+        icon="bolt"
+        tint="#FF9F0A"
+        title="易校园账号（寝室电费）"
+        primary={elec.loggedIn ? '已登录' : '未登录'}
+        secondary={
+          elec.loggedIn
             ? elec.room
               ? `已绑定寝室：${elec.room}`
               : '尚未绑定寝室'
-            : '在“电费”页使用易校园扫码授权后即可查询寝室电费与曲线'}
-        </div>
-      </div>
+            : '在“电费”页使用易校园扫码登录后即可查询寝室电费与曲线'
+        }
+      />
 
       <PickupCard />
 

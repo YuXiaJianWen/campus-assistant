@@ -9,6 +9,7 @@ import {
   classifyDeviceName,
   deviceDisplayName,
   deviceKindOf,
+  extractMacFromAdvertisement,
   favoriteDisplayName,
   isDeviceOnline,
   kindOfDeviceInfo,
@@ -428,10 +429,14 @@ export function QzxyScreen() {
   };
 
   const pickBle = (d: BleDevice) => {
-    const sn = parseSnCode(d.name) ?? parseSnCode(d.id) ?? d.id.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
     setBleOpen(false);
+    // iOS 拿不到蓝牙 MAC，UUID 不可用作服务端设备编号，故不再把 UUID 当 SN 送去查询；
+    // 改从设备名/广播厂商数据里尽力提取编号，识别不到就引导扫码。
+    const sn =
+      parseSnCode(d.name) ??
+      extractMacFromAdvertisement({ manufacturerData: d.manufacturerData, serviceData: d.serviceData });
     if (!sn || sn.length < 6) {
-      setResult({ ok: false, text: '该设备名称里没有序列号，请使用扫码' });
+      setResult({ ok: false, text: 'iOS 无法从蓝牙获取该设备编号，请使用「扫码」识别后再开启' });
       return;
     }
     void askOpen(sn, d.name);

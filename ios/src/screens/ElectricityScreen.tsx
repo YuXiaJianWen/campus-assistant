@@ -24,9 +24,34 @@ import { elecRepo } from '../app/repos';
 import { cancelQrLogin, qrLogin } from '../native';
 import { fmtDateTime, fmtMoney } from '../core/time';
 import { TrendChart } from '../components/TrendChart';
+import qrcode from '../vendor/qrcode.mjs';
 
 const QR_PORT = 6190;
 const QR_TTL_MS = 300_000;
+
+const QR_BLANK_TITLE = '扫码后易校园白屏或没提示？';
+const QR_BLANK_BODY =
+  '这是正常现象。在易校园确认授权后，直接切回本应用即可，不用等易校园页面跳转，也不用重复扫码。';
+const QR_STEP_1 = '① 打开易校园 App 扫一扫上方二维码（同一台手机可先截图，再从相册识别）';
+const QR_STEP_2 = '② 在易校园中确认授权；页面白屏或没有任何提示时，不用等待';
+const QR_STEP_3 = '③ 直接切回本应用并保持本页打开，几秒内会自动登录并读取电费';
+const QR_VERIFYING = '已收到授权，正在登录易校园，请稍候…';
+const QR_RETURNED = '已切回本应用，正在确认授权结果…';
+const QR_EXPIRED = '二维码已过期，请重新生成二维码';
+const QR_IDLE_HINT = '提示：扫码后易校园可能白屏或没有提示，直接切回本应用即可完成登录。';
+
+function qrSvg(url: string): string {
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  return qr.createSvgTag(4, 2);
+}
+
+function waitText(left: number): string {
+  const m = Math.floor(left / 60);
+  const s = left % 60;
+  return `等待扫码授权… 剩余 ${m}:${String(s).padStart(2, '0')}`;
+}
 
 type Step = 'area' | 'building' | 'floor' | 'room';
 
@@ -39,8 +64,14 @@ export function ElectricityScreen() {
   const [qrLoggingIn, setQrLoggingIn] = useState(false);
   const [qrError, setQrError] = useState<string | null>(null);
   const [qrLeft, setQrLeft] = useState(0);
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
+  const [qrReturned, setQrReturned] = useState(false);
   const qrCancelRef = useRef(0);
   const qrTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const qrActiveRef = useRef(false);
+  const qrLoggingInRef = useRef(false);
+  qrActiveRef.current = qrActive;
+  qrLoggingInRef.current = qrLoggingIn;
 
   const [room, setRoom] = useState<ElecRoom | null>(null);
   const [surplus, setSurplus] = useState<ElecRoomSurplus | null>(null);
@@ -87,6 +118,17 @@ export function ElectricityScreen() {
   }, []);
 
   useEffect(() => () => stopQr(), [stopQr]);
+
+  // 用户切到易校园扫码后切回本应用：提示“已切回本应用，正在确认授权结果…”
+  useEffect(() => {
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        setQrReturned((prev) => (qrActiveRef.current && !qrLoggingInRef.current ? true : prev));
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   // 启动：恢复电费会话
   useEffect(() => {
@@ -172,8 +214,12 @@ export function ElectricityScreen() {
     const run = qrCancelRef.current;
     setQrError(null);
     setQrLoggingIn(false);
+    setQrReturned(false);
     setQrActive(true);
     setQrLeft(Math.floor(QR_TTL_MS / 1000));
+    const token = newQrToken();
+    const authorizeUrl = elecAuthorizeUrl(elecCallbackUrl(QR_PORT, token));
+    setQrUrl(authorizeUrl);
     const expiresAt = Date.now() + QR_TTL_MS;
     if (qrTimerRef.current) clearInterval(qrTimerRef.current);
     qrTimerRef.current = setInterval(() => {
@@ -183,13 +229,12 @@ export function ElectricityScreen() {
       if (left <= 0) {
         stopQr();
         setQrActive(false);
-        setQrError('二维码已过期，请刷新重试');
+        setQrUrl(null);
+        setQrError(QR_EXPIRED);
       }
     }, 1000);
 
     try {
-      const token = newQrToken();
-      const authorizeUrl = elecAuthorizeUrl(elecCallbackUrl(QR_PORT, token));
       const cb = await qrLogin({ authorizeUrl, token, port: QR_PORT });
       if (qrCancelRef.current !== run) return;
       setQrLoggingIn(true);
@@ -204,7 +249,8 @@ export function ElectricityScreen() {
         stopQr();
         setQrActive(false);
         setQrLoggingIn(false);
-        setQrError(r.network ? '网络异常，请检查网络后刷新二维码重试' : r.message);
+        setQrUrl(null);
+        setQrError(r.network ? '网络异常，请检查网络后重新生成二维码' : r.message);
         return;
       }
       stopQr();
@@ -212,6 +258,7 @@ export function ElectricityScreen() {
       setQrLoggingIn(false);
       setQrError(null);
       setLoginErr(null);
+      setQrUrl(null);
       autoRef.current = false;
       const rm = elecRepo.activeRoom();
       setRoom(rm);
@@ -225,7 +272,7 @@ export function ElectricityScreen() {
       stopQr();
       setQrActive(false);
       setQrLoggingIn(false);
-      setQrError(e instanceof Error && e.message ? e.message : '扫码授权失败，请刷新重试');
+      setQrError(e instanceof Error && e.message ? e.message : '扫码授权失败，请重新生成二维码');
     }
   }, [stopQr]);
 
@@ -234,6 +281,7 @@ export function ElectricityScreen() {
     setQrActive(false);
     setQrLoggingIn(false);
     setQrError(null);
+    setQrUrl(null);
   }, [stopQr]);
 
   const logout = useCallback(async () => {
@@ -249,6 +297,7 @@ export function ElectricityScreen() {
     setLoginErr(null);
     setQrError(null);
     setQrActive(false);
+    setQrUrl(null);
     setTrendMode('day');
   }, [stopQr]);
 
@@ -450,44 +499,55 @@ export function ElectricityScreen() {
           </div>
         </div>
         <div className="card">
-          <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>易校园登录</h2>
-          <p className="muted" style={{ margin: '0 0 10px' }}>
-            通过易校园扫码授权登录，不保存你的易校园密码。
+          <h2 style={{ margin: '0 0 6px', fontSize: 18 }}>使用易校园扫码登录</h2>
+          <p className="muted" style={{ margin: '0 0 10px', fontSize: 12.5, lineHeight: 1.6 }}>
+            二维码在本机生成，授权结果也只在本机接收，登录态加密保存在本机，不上传第三方。
           </p>
-          <ol className="qr-steps">
-            <li>点击下方按钮，跳转易校园授权页面并登录。</li>
-            <li>在授权页确认授权，页面会自动跳回本应用。</li>
-            <li>登录成功后选择楼栋、楼层和寝室。</li>
-          </ol>
           {loginErr && <div className="banner err">{loginErr}</div>}
           {qrError && <div className="banner err">{qrError}</div>}
-          <div style={{ marginTop: 12 }}>
-            {qrActive ? (
-              <>
-                <div className="qr-wait">
-                  <span className="spinner" />
-                  {qrLoggingIn ? '正在完成登录…' : `等待易校园授权… ${qrLeft}s`}
-                </div>
-                <div className="row" style={{ marginTop: 10 }}>
-                  <button className="btn plain" disabled={qrLoggingIn} onClick={cancelLogin}>
-                    取消
-                  </button>
-                  <button className="btn" disabled={qrLoggingIn} onClick={() => void startQrLogin()}>
-                    刷新授权
-                  </button>
-                </div>
-              </>
-            ) : (
-              <button className="btn" onClick={() => void startQrLogin()}>
-                扫码授权登录
+          {qrActive && qrUrl ? (
+            <>
+              <div className="qr-box" aria-label="易校园授权二维码" dangerouslySetInnerHTML={{ __html: qrSvg(qrUrl) }} />
+              <div className="qr-wait" style={{ justifyContent: 'center', flexDirection: 'column', gap: 6 }}>
+                {qrLoggingIn ? (
+                  <span style={{ color: 'var(--blue)', fontWeight: 600 }}>{QR_VERIFYING}</span>
+                ) : (
+                  <>
+                    <span style={{ fontWeight: 600 }}>{qrReturned ? QR_RETURNED : waitText(qrLeft)}</span>
+                    <span style={{ fontSize: 11.5 }} className="muted">
+                      授权有效期约 5 分钟，请尽快扫码
+                    </span>
+                  </>
+                )}
+              </div>
+              <div className="qr-notice">
+                <div className="qr-notice-title">{QR_BLANK_TITLE}</div>
+                <div className="qr-notice-body">{QR_BLANK_BODY}</div>
+              </div>
+              <ol className="qr-steps" style={{ marginTop: 10 }}>
+                <li style={{ listStyle: 'none', marginLeft: -18 }}>{QR_STEP_1}</li>
+                <li style={{ listStyle: 'none', marginLeft: -18 }}>{QR_STEP_2}</li>
+                <li style={{ listStyle: 'none', marginLeft: -18 }}>{QR_STEP_3}</li>
+              </ol>
+              <div className="row" style={{ marginTop: 10 }}>
+                <button className="btn" disabled={qrLoggingIn} style={{ flex: 1 }} onClick={() => void startQrLogin()}>
+                  刷新二维码
+                </button>
+                <button className="btn plain" disabled={qrLoggingIn} onClick={cancelLogin}>
+                  取消
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button className="btn" style={{ width: '100%', marginTop: 6 }} onClick={() => void startQrLogin()}>
+                生成授权二维码
               </button>
-            )}
-          </div>
-        </div>
-        <div className="card flat">
-          <div className="muted">
-            登录凭据仅加密保存在本机；授权有效期约 5 分钟，过期后可刷新重试。
-          </div>
+              <div className="muted" style={{ marginTop: 10, fontSize: 12, lineHeight: 1.6 }}>
+                {QR_IDLE_HINT}
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
