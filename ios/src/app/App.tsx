@@ -155,7 +155,8 @@ export default function App() {
       const r = await checkForUpdate(APP_VERSION);
       if (r.kind === 'update') {
         setUpdate(r.info);
-        if (silent) setUpdateDialog(true);
+        // 与安卓一致：无论自动检查还是手动点击“检查更新”，发现新版本都直接弹出更新说明。
+        setUpdateDialog(true);
       } else if (r.kind === 'latest') {
         if (!silent) showToast('当前已是最新版本');
       } else if (!silent) {
