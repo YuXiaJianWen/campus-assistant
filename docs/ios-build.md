@@ -155,22 +155,22 @@ mkdir -p /home/admin/work/ios/node_modules/@capacitor /home/admin/work/ios/ios/A
 cp -r "$SRC/ios/node_modules/@capacitor/ios" /home/admin/work/ios/node_modules/@capacitor/ios
 cp -r "$SRC/ios/ios/App/App/public" /home/admin/work/ios/ios/App/App/public
 cp "$SRC/ios/ios/App/App/capacitor.config.json" /home/admin/work/ios/ios/App/App/
-cd /home/admin/work/ios-xtool && xtool dev build --ipa
+cd /home/admin/work/ios-xtool && xtool dev build -c release --ipa
 # 产物：/home/admin/work/ios-xtool/xtool/CampusAssistant.ipa
 ```
 
 首次需要构建约 1 分钟；成功后 `xtool` 生成 `Payload/CampusAssistant.app`（arm64 Mach-O，含 `public/` 网页资源与 Capacitor 资源包）。本机实测产物：
 
-- 文件：`campus-assistant-ios-v0.8.2-unsigned.ipa`，大小 3,042,761 字节
-- SHA-256：`ff5e5a2aa4956f145344c792e43b6d7f5aba7d60401e23aad218813f4c29a801`
-- Info.plist：`CFBundleIdentifier=com.campus.assistant`，`CFBundleShortVersionString=0.8.2`，`CFBundleVersion=23`，`MinimumOSVersion=16.0`，显示名「湖师大文理助手」
+- 文件：`campus-assistant-ios-v0.8.2-unsigned.ipa`，大小 2,442,417 字节
+- SHA-256：`caa9d4ec4dbc73c8d1f4f7c5335222044bfee0f61043d1cb22b355c7e6441325`
+- Info.plist：`CFBundleIdentifier=com.campus.assistant`，`CFBundleShortVersionString=0.8.2`，`CFBundleVersion=24`，`MinimumOSVersion=16.0`，显示名「湖师大文理助手」
 - 无 `_CodeSignature`（未签名），需要用 Sideloadly / AltStore / TrollStore 自签后安装
 
 ### 修改版本号时
 
 1. 改 `ios-xtool/Info.plist` 里的 `CFBundleShortVersionString` / `CFBundleVersion`（与 `ios/ios/App/App/Info.plist` 一致）；
 2. 改 `ios-xtool/Sources/CampusAssistant/` 下的 Swift 插件（与 `ios/ios/App/App` 保持同步）；
-3. 在 `ios/` 执行 `npm run build` 重新生成 `public/`，再重复上面的复制与 `xtool dev build --ipa`。
+3. 在 `ios/` 执行 `npm run build` 重新生成 `public/`，再重复上面的复制与 `xtool dev build -c release --ipa`。
 
 ### 附：首次启动闪退的原因与修复（0.8.2 build 23）
 
@@ -187,3 +187,27 @@ cd /home/admin/work/ios-xtool && xtool dev build --ipa
 验证方式（在 Windows 上即可）：解包 IPA 读 `Payload/CampusAssistant.app/CampusAssistant` 的
 Mach-O load commands，确认没有 `LC_LOAD_DYLIB .../SwiftUI.framework` 与 `SwiftUICore.framework`。
 构建后产物：0.8.2 (23)，3,042,761 字节，SHA-256 `ff5e5a2aa4956f145344c792e43b6d7f5aba7d60401e23aad218813f4c29a801`。
+
+### 附二：安装后启动即闪退的原因与修复（0.8.2 build 24）
+
+现象：爱思助手签名安装成功，点图标闪退；崩溃日志为
+`NSInvalidArgumentException: unrecognized selector sent to instance`，调用点在
+`CapacitorBridge.exportCoreJS(localUrl:)` → `config.getPluginConfig(...)`（build 22 的 `0x44344`）。
+
+原因：`CAPInstanceConfiguration` 的 `getPluginConfig:` 等 5 个方法是用 Swift `@objc extension`
+（ObjC category）挂到类上的。调试构建（`xtool dev build --ipa`，即 `-Onone`）每个 Swift 文件单独
+成一个 `.o` 并被静态库按需拉取，没有其它符号引用到该 `.o` 时 category 会被链接器丢掉，运行时
+`objc_msgSend` 找不到方法而崩溃。release 构建走整模块优化（WMO）才把 category 带进来。
+
+修复（两处一起做）：
+
+1. `ios-xtool/Package.swift` 的 target 增加 `linkerSettings: [.unsafeFlags(["-Xlinker", "-ObjC"])]`，
+   强制链接器整体加载静态库的 ObjC 成员（category 不再丢）；
+2. 构建命令统一用 **`xtool dev build -c release --ipa`**（debug 构建仍不建议用于真机）。
+
+验证：`llvm-nm Payload/CampusAssistant.app/CampusAssistant | grep CAPInstanceConfiguration | grep CATEGORY`
+应能看到 `__CATEGORY_CAPInstanceConfiguration_$_Capacitor`、
+`__CATEGORY_INSTANCE_METHODS_CAPInstanceConfiguration_$_Capacitor`、
+`__CATEGORY_PROPERTIES_CAPInstanceConfiguration_$_Capacitor`（build 24 共 39 个 `CATEGORY_` 符号）。
+注意：之前 14:27 由 DEBUG 模式编出的 build 23 同样缺 category，不可用；线上三份旧 IPA（含
+build 23 debug 的 3,042,761 字节包）均已替换为 build 24 release 包（2,442,417 字节）。
