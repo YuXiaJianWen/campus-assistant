@@ -269,3 +269,27 @@ Android 端代码未改动。
 产物：`dist/campus-assistant-ios-v0.8.9-unsigned.ipa`（2,504,912 字节，
 SHA-256 `896649cab1b2643df30677d71785a8c5dd7aaccd6e9df3c19412938a8af0403e`），
 Info.plist 为 0.8.9 / 31，内嵌网页产物含 0.8.9 与新更新逻辑。
+
+## 十二、0.8.10（build 32）：iOS 代码审计修复（课表并发刷新、外部链接失败提示、扫码相机提示等）
+
+对 iOS 端代码逐文件复查后修复 5 处问题，Android 端未改动：
+
+1. **课表并发刷新与切学期竞态**（`ios/src/screens/ScheduleScreen.tsx`）：新增请求序号 `opSeq` 与
+   `busyRef`。`doRefresh` 进行中拒绝重复触发（菜单里的刷新与空态「重新加载」按钮共用同一互斥）；
+   `loadTerm` / `doRefresh` 的结果只在仍是最新请求时写入，切换学期、退出登录会作废旧请求，
+   避免旧学期课表覆盖新学期、或 loading 状态卡住。
+2. **外部链接打开失败无提示**（`ios/src/app/App.tsx`、`ios/src/screens/AccountScreen.tsx`）：
+   检查 `openExternal` 返回值，为 `false` 时提示「无法打开链接 / 无法打开下载页 / 无法打开项目主页」；
+   取件码入口在未安装拼多多时给出安装提示。
+3. **扫码时相机不可用无提示**（`CampusNativePlugin.swift`，`ios/` 与 `ios-xtool/` 两份副本同步修改）：
+   `QrScannerViewController` 先建界面后初始化相机，原代码把失败文字写进尚未创建的标签。
+   现记录失败原因并在提示标签显示「无法使用相机，请检查相机权限」「无法启动扫码，请稍后重试」。
+4. **蓝牙搜索可重入**（`ios/src/screens/QzxyScreen.tsx`）：新增 `bleScanRef` 互斥，扫描中禁用「蓝牙搜索」按钮。
+5. **寝室层级加载竞态**（`ios/src/screens/ElectricityScreen.tsx`）：`loadOptions` 加请求序号，
+   返回上一步或重新打开弹窗时丢弃旧请求结果，避免旧数据覆盖新层级。
+
+校验：`npx tsc --noEmit`、`npm run build`、`npx vitest run`（5/5 通过）、`node scripts/web-smoke.mjs dist`。
+构建（WSL）：`bash analysis/ios-setup/step20-release-0810.sh`。
+产物：`dist/campus-assistant-ios-v0.8.10-unsigned.ipa`（2,505,941 字节，
+SHA-256 `144ad6403c32e8ef6bb5c49f4210a2421b0b8e0a89aaf7de2489f9a3677ca559`），
+Info.plist 为 0.8.10 / 32，内嵌网页产物含 0.8.10 与上述修复。
