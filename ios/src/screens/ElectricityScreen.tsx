@@ -89,6 +89,8 @@ export function ElectricityScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [step, setStep] = useState<Step>('area');
   const [pickBusy, setPickBusy] = useState(false);
+  // 寝室层级请求序号：快速切换层级/重开弹窗时丢弃旧请求结果
+  const pickSeq = useRef(0);
   const [pickErr, setPickErr] = useState<string | null>(null);
   const [areas, setAreas] = useState<ElecOption[]>([]);
   const [buildings, setBuildings] = useState<ElecOption[]>([]);
@@ -287,6 +289,7 @@ export function ElectricityScreen() {
   // 寝室选择
   const loadOptions = useCallback(
     async (s: Step, areaId?: string, buildingCode?: string, floorCode?: string) => {
+      const seq = ++pickSeq.current;
       setPickBusy(true);
       setPickErr(null);
       try {
@@ -295,7 +298,7 @@ export function ElectricityScreen() {
         else if (s === 'building') r = await elecRepo.buildings(areaId as string);
         else if (s === 'floor') r = await elecRepo.floors(areaId as string, buildingCode as string);
         else r = await elecRepo.rooms(areaId as string, buildingCode as string, floorCode as string);
-        if (mountedRef.current === false) return;
+        if (mountedRef.current === false || seq !== pickSeq.current) return;
         if (!r.ok) {
           if (r.authExpired) {
             setPickerOpen(false);
@@ -310,9 +313,9 @@ export function ElectricityScreen() {
         else if (s === 'floor') setFloors(r.data ?? []);
         else setRooms(r.data ?? []);
       } catch {
-        setPickErr('网络异常，请稍后重试');
+        if (seq === pickSeq.current) setPickErr('网络异常，请稍后重试');
       } finally {
-        if (mountedRef.current) setPickBusy(false);
+        if (mountedRef.current && seq === pickSeq.current) setPickBusy(false);
       }
     },
     [handleAuthExpired],
@@ -359,6 +362,9 @@ export function ElectricityScreen() {
   const chooseRoom = (o: ElecOption) => setSelRoom(o);
 
   const stepBack = () => {
+    pickSeq.current += 1;
+    setPickBusy(false);
+    setPickErr(null);
     if (step === 'room') setStep('floor');
     else if (step === 'floor') setStep('building');
     else if (step === 'building') setStep('area');

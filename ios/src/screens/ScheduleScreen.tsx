@@ -187,6 +187,9 @@ export function ScheduleScreen() {
   const [todoInput, setTodoInput] = useState('');
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
   const noticeTimer = useRef<number | null>(null);
+  // 课表请求序号：清理/切换学期/退出时递增，旧请求的结果一律丢弃，避免并发刷新或串学期
+  const opSeq = useRef(0);
+  const busyRef = useRef(false);
   const today = useMemo(() => new Date(), [Math.floor(nowSec / 60)]);
 
   const flash = useCallback((text: string, kind: Notice['kind'] = 'info') => {
@@ -219,6 +222,7 @@ export function ScheduleScreen() {
     async (u: string, key: string, silent = false) => {
       const [xnm, xqm] = key.split('_');
       if (!xnm || !xqm) return;
+      const seq = ++opSeq.current;
       const m = eduRepo.meta(u);
       const e = eduRepo.edits(u, xnm, xqm);
       const pt = eduRepo.periodTimes(u) ?? DEFAULT_PERIOD_TIMES;
@@ -239,23 +243,32 @@ export function ScheduleScreen() {
       };
       applyWeek(m);
 
-      if (!cached && !silent) {
-        setBusy(true);
-        try {
-          const d = await eduRepo.fetchAndCache(u, xnm, xqm);
-          const m2 = eduRepo.meta(u);
-          setData(d);
-          setMeta(m2);
-          applyWeek(m2);
-          flash('课表已同步', 'ok');
-        } catch (err) {
-          if (err instanceof EduAuthException) {
-            setLoginErr(err.message || '登录已过期，请重新登录');
-            setUser(null);
-          } else {
-            flash(err instanceof Error ? err.message : '同步课表失败', 'err');
-          }
-        } finally {
+      if (cached || silent) {
+        busyRef.current = false;
+        setBusy(false);
+        return;
+      }
+      busyRef.current = true;
+      setBusy(true);
+      try {
+        const d = await eduRepo.fetchAndCache(u, xnm, xqm);
+        if (seq !== opSeq.current) return;
+        const m2 = eduRepo.meta(u);
+        setData(d);
+        setMeta(m2);
+        applyWeek(m2);
+        flash('课表已同步', 'ok');
+      } catch (err) {
+        if (seq !== opSeq.current) return;
+        if (err instanceof EduAuthException) {
+          setLoginErr(err.message || '登录已过期，请重新登录');
+          setUser(null);
+        } else {
+          flash(err instanceof Error ? err.message : '同步课表失败', 'err');
+        }
+      } finally {
+        if (seq === opSeq.current) {
+          busyRef.current = false;
           setBusy(false);
         }
       }
@@ -319,16 +332,20 @@ export function ScheduleScreen() {
   );
 
   const doRefresh = useCallback(async () => {
-    if (!user || !term) return;
+    if (!user || !term || busyRef.current) return;
     const [xnm, xqm] = term.split('_');
+    const seq = ++opSeq.current;
+    busyRef.current = true;
     setBusy(true);
     try {
       const d = await eduRepo.fetchAndCache(user, xnm, xqm);
+      if (seq !== opSeq.current) return;
       setData(d);
       const m = eduRepo.meta(user);
       setMeta(m);
       flash('课表已刷新', 'ok');
     } catch (err) {
+      if (seq !== opSeq.current) return;
       if (err instanceof EduAuthException) {
         setLoginErr(err.message || '登录已过期，请重新登录');
         setUser(null);
@@ -336,7 +353,10 @@ export function ScheduleScreen() {
         flash(err instanceof Error ? err.message : '刷新失败，请稍后重试', 'err');
       }
     } finally {
-      setBusy(false);
+      if (seq === opSeq.current) {
+        busyRef.current = false;
+        setBusy(false);
+      }
     }
   }, [user, term, flash]);
 
@@ -400,6 +420,9 @@ export function ScheduleScreen() {
   const logout = async () => {
     if (!user) return;
     const u = user;
+    opSeq.current += 1;
+    busyRef.current = false;
+    setBusy(false);
     setUser(null);
     setData(null);
     setTerms([]);

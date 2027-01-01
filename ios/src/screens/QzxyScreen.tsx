@@ -119,6 +119,7 @@ export function QzxyScreen() {
   const [bleBusy, setBleBusy] = useState(false);
   const [bleErr, setBleErr] = useState<string | null>(null);
   const busyRef = useRef(false);
+  const bleScanRef = useRef(false);
 
   const refreshLocal = useCallback(() => {
     setFavorites(qzxyRepo.favorites(kind));
@@ -397,6 +398,8 @@ export function QzxyScreen() {
   };
 
   const startBleScan = async () => {
+    if (bleScanRef.current) return;
+    bleScanRef.current = true;
     setBleOpen(true);
     setBleBusy(true);
     setBleErr(null);
@@ -413,6 +416,7 @@ export function QzxyScreen() {
     } catch (e) {
       setBleErr(e instanceof Error ? e.message : '蓝牙搜索失败');
     } finally {
+      bleScanRef.current = false;
       setBleBusy(false);
     }
   };
@@ -604,7 +608,7 @@ export function QzxyScreen() {
           <button className="btn" style={{ flex: 1 }} disabled={busySn != null} onClick={() => void doScan()}>
             ⛶ 扫码开启{KIND_LABEL[kind]}
           </button>
-          <button className="btn plain" style={{ width: 'auto' }} disabled={busySn != null} onClick={() => void startBleScan()}>
+          <button className="btn plain" style={{ width: 'auto' }} disabled={busySn != null || bleBusy} onClick={() => void startBleScan()}>
             蓝牙搜索
           </button>
         </div>

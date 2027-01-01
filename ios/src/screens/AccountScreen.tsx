@@ -85,7 +85,8 @@ function PickupCard() {
   const open = async (uri: string, name: string) => {
     setMsg(null);
     try {
-      await openExternal(uri);
+      const ok = await openExternal(uri);
+      if (!ok) setMsg(`当前设备无法打开${name}，请先在 App Store 安装拼多多`);
     } catch {
       setMsg(`当前设备无法打开${name}，请先在 App Store 安装拼多多`);
     }
@@ -136,6 +137,17 @@ export function AccountScreen({
   const [qz, setQz] = useState<QzSummary>({ loggedIn: false, phone: '', favorites: 0, orders: 0 });
   const [elec, setElec] = useState<ElecSummary>({ loggedIn: false, room: '' });
   const [confirm, setConfirm] = useState(false);
+  const [linkErr, setLinkErr] = useState<string | null>(null);
+
+  const openRepo = async () => {
+    setLinkErr(null);
+    try {
+      const ok = await openExternal(REPO_URL);
+      if (!ok) setLinkErr('无法打开项目主页，请检查网络或稍后重试');
+    } catch {
+      setLinkErr('无法打开项目主页，请检查网络或稍后重试');
+    }
+  };
 
   useEffect(() => {
     let alive = true;
@@ -234,6 +246,8 @@ export function AccountScreen({
 
       <PickupCard />
 
+      {linkErr && <div className="banner err">{linkErr}</div>}
+
       <div className="section-label">关于</div>
 
       <div className="card list-card">
@@ -252,7 +266,7 @@ export function AccountScreen({
           </div>
           <span className="chev">›</span>
         </button>
-        <button className="list-row" onClick={() => void openExternal(REPO_URL)}>
+        <button className="list-row" onClick={() => void openRepo()}>
           <div className="grow">
             <div className="t">项目主页</div>
             <div className="s">查看更新说明与问题反馈</div>
