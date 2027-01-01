@@ -198,7 +198,11 @@ export default function App() {
       showToast('链接不受信任，已阻止打开');
       return;
     }
-    void openExternal(url).catch(() => showToast('无法打开链接'));
+    void openExternal(url)
+      .then((ok) => {
+        if (!ok) showToast('无法打开链接');
+      })
+      .catch(() => showToast('无法打开链接'));
   }, [showToast]);
 
   const closePopup = () => {
@@ -329,7 +333,11 @@ export default function App() {
                 className="btn"
                 onClick={() => {
                   setUpdateDialog(false);
-                  void openExternal(update.htmlUrl).catch(() => showToast('无法打开下载页'));
+                  void openExternal(update.htmlUrl)
+                    .then((ok) => {
+                      if (!ok) showToast('无法打开下载页');
+                    })
+                    .catch(() => showToast('无法打开下载页'));
                 }}
               >
                 前往下载
