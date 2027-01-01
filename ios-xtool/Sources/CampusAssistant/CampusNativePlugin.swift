@@ -603,6 +603,7 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
     private var previewLayer: AVCaptureVideoPreviewLayer?
     private var handled = false
     private var hintLabel: UILabel?
+    private var cameraFailureText: String?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -629,12 +630,15 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
         guard let device = AVCaptureDevice.default(for: .video),
               let input = try? AVCaptureDeviceInput(device: device),
               session.canAddInput(input) else {
-            hintLabel?.text = "无法使用相机"
+            cameraFailureText = "无法使用相机，请检查相机权限"
             return
         }
         session.addInput(input)
         let output = AVCaptureMetadataOutput()
-        guard session.canAddOutput(output) else { return }
+        guard session.canAddOutput(output) else {
+            cameraFailureText = "无法启动扫码，请稍后重试"
+            return
+        }
         session.addOutput(output)
         output.setMetadataObjectsDelegate(self, queue: .main)
         if output.availableMetadataObjectTypes.contains(.qr) {
@@ -652,7 +656,7 @@ final class QrScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 
     private func setupOverlay() {
         let label = UILabel()
-        label.text = "将设备二维码放入取景框内"
+        label.text = cameraFailureText ?? "将设备二维码放入取景框内"
         label.textColor = .white
         label.font = UIFont.systemFont(ofSize: 15, weight: .medium)
         label.textAlignment = .center
